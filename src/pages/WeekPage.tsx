@@ -26,7 +26,7 @@ export function WeekPage() {
                 <div
                   role="button"
                   tabIndex={0}
-                  className={`flex w-full items-baseline gap-3 px-4 py-3 text-left ${day.selected ? "bg-neutral-100 dark:bg-neutral-800" : ""}`}
+                  className={`flex w-full items-baseline gap-3 px-4 py-3 text-left ${day.selected ? "bg-primary-50 ring-1 ring-inset ring-primary-500/20 dark:bg-primary-500/10 dark:ring-primary-400/30" : ""}`}
                   onClick={() => openDay(day.key)}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter" && event.key !== " ") return;
@@ -34,8 +34,11 @@ export function WeekPage() {
                     openDay(day.key);
                   }}
                 >
-                  <div className={`w-24 shrink-0 text-sm ${day.today ? "font-semibold" : "text-neutral-500 dark:text-neutral-400"}`}>
+                  <div
+                    className={`w-24 shrink-0 text-sm ${day.selected ? "font-semibold text-primary-700 dark:text-primary-300" : day.today ? "font-semibold" : "text-neutral-500 dark:text-neutral-400"}`}
+                  >
                     {day.label}
+                    {day.selected ? <div className="text-[11px] font-medium uppercase tracking-wide text-primary-600 dark:text-primary-300">Open</div> : null}
                   </div>
                   {blocks.length === 0 && tasks.length === 0 ? (
                     <p className="text-sm text-neutral-400">Nothing yet.</p>

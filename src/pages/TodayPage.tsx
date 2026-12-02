@@ -21,7 +21,7 @@ export function TodayPage() {
   const when = isToday ? "today" : date > todayKey(now) ? "future" : "past";
   const summary = clockSummary(when, blocks, blocks.filter(isOpen).length, active, next);
 
-  function saveItem(value: { title: string; start: string; end: string; kind: BlockKind; date?: string }) {
+  function saveItem(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
     const day = value.date ?? date;
     if (editing) {
       if (updateBlock(editing.id, { ...value, date: day })) setEditing(null);
@@ -30,7 +30,7 @@ export function TodayPage() {
     if (scheduling) {
       const saved = schedule({
         title: scheduling.title,
-        space: scheduling.space,
+        space: value.space || scheduling.space,
         start: value.start,
         end: value.end,
         kind: value.kind,
@@ -41,10 +41,12 @@ export function TodayPage() {
       return;
     }
     if (value.start.slice(0, 5)) {
-      if (schedule({ title: value.title, start: value.start, end: value.end, kind: value.kind, date: day })) setAddOpen(false);
+      if (schedule({ title: value.title, start: value.start, end: value.end, kind: value.kind, space: value.space, date: day })) {
+        setAddOpen(false);
+      }
       return;
     }
-    addTask(value.title, "", day);
+    addTask(value.title, value.space, day);
     setAddOpen(false);
   }
 
@@ -154,6 +156,7 @@ export function TodayPage() {
         initialStart={editing?.time ?? ""}
         initialEnd={editing?.end ?? ""}
         initialKind={editing?.kind ?? "Focus"}
+        initialSpace={editing?.space ?? scheduling?.space ?? ""}
         initialDate={date}
         titleEditable={scheduling === null}
         timeRequired={scheduling !== null || editing !== null}

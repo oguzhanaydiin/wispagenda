@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DeskPage } from "./pages/DeskPage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { SpacesPage } from "./pages/SpacesPage";
 import { TasksPage } from "./pages/TasksPage";
 import { TodayPage } from "./pages/TodayPage";
 import { WeekPage } from "./pages/WeekPage";
@@ -11,6 +12,7 @@ const pages = {
   "/desk": { title: "Desk", description: "Notes and pictures for this day.", page: DeskPage },
   "/week": { title: "Week", description: "Each day's clock, and what is still loose.", page: WeekPage },
   "/tasks": { title: "Tasks", description: "What is still loose.", page: TasksPage },
+  "/spaces": { title: "Spaces", description: "The open week, grouped by space.", page: SpacesPage },
   "/review": { title: "Review", description: "How the day went.", page: ReviewPage },
 } as const;
 

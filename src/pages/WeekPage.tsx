@@ -1,6 +1,7 @@
 import { WBadge, WCard } from "wispui";
 import { useDay } from "../day";
 import { todayKey } from "../desk";
+import { weekOf } from "../days";
 import { kindColor, type Block, type Task } from "../sample";
 
 export function WeekPage() {
@@ -38,7 +39,9 @@ export function WeekPage() {
                     className={`w-24 shrink-0 text-sm ${day.selected ? "font-semibold text-primary-700 dark:text-primary-300" : day.today ? "font-semibold" : "text-neutral-500 dark:text-neutral-400"}`}
                   >
                     {day.label}
-                    {day.selected ? <div className="text-[11px] font-medium uppercase tracking-wide text-primary-600 dark:text-primary-300">Open</div> : null}
+                    {day.selected ? (
+                      <div className="text-[11px] font-medium uppercase tracking-wide text-primary-600 dark:text-primary-300">Open</div>
+                    ) : null}
                   </div>
                   {blocks.length === 0 && tasks.length === 0 ? (
                     <p className="text-sm text-neutral-400">Nothing yet.</p>
@@ -88,16 +91,10 @@ function WeekRow({ block }: { block: Block }) {
 }
 
 function weekDays(selected: string, now: Date) {
-  const [year, month, day] = selected.split("-").map(Number);
-  const anchor = new Date(year, month - 1, day);
-  const start = new Date(anchor);
-  const weekday = start.getDay();
-  start.setDate(start.getDate() + (weekday === 0 ? -6 : 1 - weekday));
   const today = todayKey(now);
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(start);
-    date.setDate(start.getDate() + index);
-    const key = todayKey(date);
+  return weekOf(selected).map((key) => {
+    const [year, month, day] = key.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
     return {
       key,
       today: key === today,

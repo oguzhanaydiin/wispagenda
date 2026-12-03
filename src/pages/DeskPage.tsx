@@ -471,7 +471,13 @@ function DeskForDay({
           if (!open) setClockNote(null);
         }}
         onSubmit={(value) => {
-          const saved = schedule({ title: value.title, start: value.start, end: value.end, kind: value.kind });
+          const saved = schedule({
+            title: value.title,
+            start: value.start,
+            end: value.end,
+            kind: value.kind,
+            space: value.space,
+          });
           if (saved) setClockNote(null);
         }}
       />

@@ -55,3 +55,17 @@ export function formatDay(key: string) {
     day: "numeric",
   });
 }
+
+export function weekOf(selected: string) {
+  const [year, month, day] = selected.split("-").map(Number);
+  const start = new Date(year, month - 1, day);
+  const weekday = start.getDay();
+  start.setDate(start.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+  return Array.from({ length: 7 }, (_, index) => shiftKey(toKey(start), index));
+}
+
+function toKey(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}

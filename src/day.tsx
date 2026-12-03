@@ -19,6 +19,7 @@ type BlockInput = {
   start: string;
   end: string;
   kind: BlockKind;
+  space?: string;
   date?: string;
 };
 
@@ -177,7 +178,13 @@ export function DayProvider({ children }: { children: ReactNode }) {
       const existing = source.blocks.find((item) => item.id === id);
       if (!existing) return false;
       const target = picked(input.date, date);
-      const next: Block = { ...existing, ...span, title, kind: input.kind };
+      const next: Block = {
+        ...existing,
+        ...span,
+        title,
+        kind: input.kind,
+        space: input.space !== undefined ? input.space.trim() : existing.space,
+      };
       setDays((all) => {
         const from = all[date] ?? emptyDay();
         if (!from.blocks.some((item) => item.id === id)) return all;

@@ -10,11 +10,11 @@ export function TasksPage() {
   const [scheduling, setScheduling] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
 
-  function save(value: { title: string; start: string; end: string; kind: BlockKind; date?: string }) {
+  function save(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
     if (!scheduling) return;
     const saved = schedule({
       title: scheduling.title,
-      space: scheduling.space,
+      space: value.space || scheduling.space,
       start: value.start,
       end: value.end,
       kind: value.kind,
@@ -92,6 +92,7 @@ export function TasksPage() {
         description={scheduling?.title ?? ""}
         titleEditable={false}
         timeRequired
+        initialSpace={scheduling?.space ?? ""}
         initialDate={date}
         submitLabel="Schedule"
         onOpenChange={(open) => {

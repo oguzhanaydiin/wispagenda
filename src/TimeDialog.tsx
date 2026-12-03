@@ -10,6 +10,7 @@ export function TimeDialog({
   initialStart = "",
   initialEnd = "",
   initialKind = "Focus",
+  initialSpace = "",
   initialDate,
   titleEditable = true,
   timeRequired = false,
@@ -26,19 +27,21 @@ export function TimeDialog({
   initialStart?: string;
   initialEnd?: string;
   initialKind?: BlockKind;
+  initialSpace?: string;
   initialDate?: string;
   titleEditable?: boolean;
   timeRequired?: boolean;
   submitLabel: string;
   submitIcon?: "plus" | "check";
   onOpenChange: (open: boolean) => void;
-  onSubmit: (value: { title: string; start: string; end: string; kind: BlockKind; date?: string }) => void;
+  onSubmit: (value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) => void;
   onDelete?: () => void;
 }) {
   const [itemTitle, setItemTitle] = useState(initialTitle);
   const [start, setStart] = useState(initialStart);
   const [end, setEnd] = useState(initialEnd);
   const [kind, setKind] = useState<BlockKind>(initialKind);
+  const [space, setSpace] = useState(initialSpace);
   const [day, setDay] = useState(initialDate ?? "");
 
   useEffect(() => {
@@ -47,12 +50,20 @@ export function TimeDialog({
     setStart(initialStart);
     setEnd(initialEnd);
     setKind(initialKind);
+    setSpace(initialSpace);
     setDay(initialDate ?? "");
-  }, [open, initialTitle, initialStart, initialEnd, initialKind, initialDate]);
+  }, [open, initialTitle, initialStart, initialEnd, initialKind, initialSpace, initialDate]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit({ title: itemTitle, start, end, kind, ...(initialDate !== undefined ? { date: day } : {}) });
+    onSubmit({
+      title: itemTitle,
+      start,
+      end,
+      kind,
+      space: space.trim(),
+      ...(initialDate !== undefined ? { date: day } : {}),
+    });
   }
 
   return (
@@ -130,6 +141,14 @@ export function TimeDialog({
             items={blockKinds}
             value={kind}
             onChange={(event) => setKind(event.currentTarget.value as BlockKind)}
+          />
+        </WFormField>
+        <WFormField label="Space" hint="Optional">
+          <WInput
+            aria-label="Space"
+            placeholder="Calculus, Thesis, Client work"
+            value={space}
+            onChange={(event) => setSpace(event.currentTarget.value)}
           />
         </WFormField>
       </form>

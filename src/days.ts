@@ -31,6 +31,10 @@ export function saveDays(days: Record<string, SavedDay>) {
   localStorage.setItem(storageKey, JSON.stringify(days));
 }
 
+export function clearDays() {
+  localStorage.removeItem(storageKey);
+}
+
 export function isDayKey(key: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
   const [year, month, day] = key.split("-").map(Number);

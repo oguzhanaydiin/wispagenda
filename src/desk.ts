@@ -42,10 +42,29 @@ export function loadDesk(day: string): DayDesk {
 }
 
 export function saveDesk(day: string, desk: DayDesk) {
-  const raw = localStorage.getItem(storageKey);
-  const saved = raw ? (JSON.parse(raw) as Record<string, DayDesk>) : {};
+  const saved = loadAllDesks();
   saved[day] = desk;
   localStorage.setItem(storageKey, JSON.stringify(saved));
+}
+
+export function loadAllDesks(): Record<string, DayDesk> {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return {};
+    const saved = JSON.parse(raw) as Record<string, DayDesk>;
+    if (!saved || typeof saved !== "object") return {};
+    return saved;
+  } catch {
+    return {};
+  }
+}
+
+export function saveAllDesks(desks: Record<string, DayDesk>) {
+  localStorage.setItem(storageKey, JSON.stringify(desks));
+}
+
+export function clearDesk() {
+  localStorage.removeItem(storageKey);
 }
 
 export function shrinkImage(file: Blob) {

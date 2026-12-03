@@ -17,8 +17,8 @@ import { TimeDialog } from "../TimeDialog";
 const boxType = "application/x-wisp-box";
 
 export function DeskPage() {
-  const { date, schedule } = useDay();
-  return <DeskForDay key={date} date={date} schedule={schedule} />;
+  const { date, schedule, dataRevision } = useDay();
+  return <DeskForDay key={`${date}-${dataRevision}`} date={date} schedule={schedule} />;
 }
 
 function DeskForDay({

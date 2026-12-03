@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
 import { emptyDay, isDayKey, loadDays, saveDays, shiftKey, type SavedDay } from "./days";
 import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockStatus, type Task } from "./sample";
@@ -42,6 +43,9 @@ type DayValue = {
   schedule: (input: ScheduleInput) => boolean;
   updateBlock: (id: string, input: BlockInput) => boolean;
   removeBlock: (id: string) => void;
+  dataRevision: number;
+  wipeAll: () => void;
+  importBackup: (raw: string) => void;
 };
 
 const DayContext = createContext<DayValue | null>(null);
@@ -62,6 +66,7 @@ export function DayProvider({ children }: { children: ReactNode }) {
   const today = todayKey(now);
   const [date, setDate] = useState(() => todayKey());
   const [days, setDays] = useState(() => seedToday(loadDays(), todayKey()));
+  const [dataRevision, setDataRevision] = useState(0);
   const current = days[date] ?? emptyDay();
 
   useEffect(() => {
@@ -200,6 +205,27 @@ export function DayProvider({ children }: { children: ReactNode }) {
     },
     removeBlock(id) {
       change((day) => ({ ...day, blocks: day.blocks.filter((item) => item.id !== id) }));
+    },
+    dataRevision,
+    wipeAll() {
+      wipeDevice();
+      const today = todayKey();
+      const empty = { [today]: emptyDay() };
+      try {
+        saveDays(empty);
+      } catch {
+        // Memory still clears even if storage rejects the write.
+      }
+      setDays(empty);
+      setDate(today);
+      setDataRevision((value) => value + 1);
+    },
+    importBackup(raw) {
+      const backup: BackupFile = parseBackup(raw);
+      const next = applyBackup(backup);
+      setDays(next);
+      setDate(todayKey());
+      setDataRevision((value) => value + 1);
     },
   };
 

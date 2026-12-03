@@ -1,0 +1,121 @@
+import { useRef, useState } from "react";
+import { WButton, WCard, WModal } from "wispui";
+import { downloadBackup } from "../backup";
+import { useDay } from "../day";
+
+const appVersion = "0.1.0";
+
+export function SettingsPage() {
+  const { wipeAll, importBackup } = useDay();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [wipeOpen, setWipeOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  function flash(message: string) {
+    setError("");
+    setNotice(message);
+  }
+
+  async function onImport(file: File | undefined) {
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      importBackup(raw);
+      flash("Backup restored on this device.");
+    } catch (cause) {
+      setNotice("");
+      setError(cause instanceof Error ? cause.message : "Could not read that backup.");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <WCard title="About" description="Wispagenda on this device.">
+        <dl className="space-y-3 text-sm">
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-neutral-500 dark:text-neutral-400">App</dt>
+            <dd className="font-medium">Wispagenda</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-neutral-500 dark:text-neutral-400">Version</dt>
+            <dd className="font-medium tabular-nums">{appVersion}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-neutral-500 dark:text-neutral-400">Storage</dt>
+            <dd className="font-medium">This browser or window only</dd>
+          </div>
+        </dl>
+      </WCard>
+
+      <WCard title="Backup" description="Keep a copy of the days and the desk, or bring one back.">
+        <div className="flex flex-wrap gap-2">
+          <WButton
+            variant="subtle"
+            color="neutral"
+            onClick={() => {
+              try {
+                downloadBackup();
+                flash("Backup downloaded.");
+              } catch {
+                setNotice("");
+                setError("Could not write the backup file.");
+              }
+            }}
+          >
+            Export
+          </WButton>
+          <WButton variant="subtle" color="neutral" onClick={() => fileRef.current?.click()}>
+            Import
+          </WButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => onImport(event.currentTarget.files?.[0])}
+          />
+        </div>
+        {notice ? <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">{notice}</p> : null}
+        {error ? <p className="mt-3 text-sm text-error-600 dark:text-error-400">{error}</p> : null}
+      </WCard>
+
+      <WCard title="This device" description="Clear the days and the desk stored here.">
+        <WButton variant="subtle" color="error" onClick={() => setWipeOpen(true)}>
+          Wipe this device
+        </WButton>
+      </WCard>
+
+      <WModal
+        open={wipeOpen}
+        onOpenChange={setWipeOpen}
+        size="sm"
+        title="Wipe this device?"
+        description="All days and desks on this device go away. A backup is the only way back."
+        close={
+          <WButton color="neutral" variant="subtle" size="sm" icon="x" aria-label="Close" onClick={() => setWipeOpen(false)} />
+        }
+        footer={({ close }) => (
+          <>
+            <WButton color="neutral" variant="subtle" onClick={close}>
+              Cancel
+            </WButton>
+            <WButton
+              color="error"
+              variant="subtle"
+              onClick={() => {
+                wipeAll();
+                close();
+                flash("This device is empty.");
+              }}
+            >
+              Wipe
+            </WButton>
+          </>
+        )}
+      />
+    </div>
+  );
+}

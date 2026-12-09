@@ -68,6 +68,22 @@ export function weekOf(selected: string) {
   return Array.from({ length: 7 }, (_, index) => shiftKey(toKey(start), index));
 }
 
+export function knownSpaces(days: Record<string, SavedDay>) {
+  const seen = new Map<string, string>();
+  for (const day of Object.values(days)) {
+    for (const block of day.blocks) rememberSpace(seen, block.space);
+    for (const task of day.tasks) rememberSpace(seen, task.space);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+function rememberSpace(seen: Map<string, string>, space: string) {
+  const name = space.trim();
+  if (!name) return;
+  const key = name.toLowerCase();
+  if (!seen.has(key)) seen.set(key, name);
+}
+
 function toKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");

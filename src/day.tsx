@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
-import { emptyDay, isDayKey, loadDays, saveDays, shiftKey, type SavedDay } from "./days";
+import { emptyDay, isDayKey, knownSpaces, loadDays, saveDays, shiftKey, type SavedDay } from "./days";
 import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockStatus, type Task } from "./sample";
 import { rangeFrom, toMinutes, useMinuteClock } from "./time";
 
@@ -43,6 +43,7 @@ type DayValue = {
   schedule: (input: ScheduleInput) => boolean;
   updateBlock: (id: string, input: BlockInput) => boolean;
   removeBlock: (id: string) => void;
+  spaces: string[];
   dataRevision: number;
   wipeAll: () => void;
   importBackup: (raw: string) => void;
@@ -88,6 +89,7 @@ export function DayProvider({ children }: { children: ReactNode }) {
     blocks: current.blocks,
     tasks: current.tasks,
     days,
+    spaces: knownSpaces(days),
     now,
     date,
     isToday: date === today,

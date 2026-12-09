@@ -5,12 +5,19 @@ import type { BlockKind, Task } from "../sample";
 import { MoveDialog, TimeDialog } from "../TimeDialog";
 
 export function TasksPage() {
-  const { tasks, date, addTask, removeTask, setTaskStatus, moveTask, schedule } = useDay();
+  const { tasks, date, addTask, updateTask, removeTask, setTaskStatus, moveTask, schedule } = useDay();
   const [title, setTitle] = useState("");
   const [scheduling, setScheduling] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   function save(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
+    if (editingTask) {
+      if (updateTask(editingTask.id, { title: value.title, space: value.space, date: value.date ?? date })) {
+        setEditingTask(null);
+      }
+      return;
+    }
     if (!scheduling) return;
     const saved = schedule({
       title: scheduling.title,
@@ -54,10 +61,19 @@ export function TasksPage() {
           <ul>
             {orderedTasks(tasks).map((task) => (
               <li key={task.id} className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3 last:border-b-0 dark:border-neutral-800">
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 text-left"
+                  aria-label={`Edit ${task.title}`}
+                  onClick={() => {
+                    setScheduling(null);
+                    setMoving(null);
+                    setEditingTask(task);
+                  }}
+                >
                   <div className={`truncate text-sm ${task.status === "done" ? "text-neutral-400" : "font-medium"}`}>{task.title}</div>
                   {task.space ? <div className="truncate text-xs text-neutral-500 dark:text-neutral-400">{task.space}</div> : null}
-                </div>
+                </button>
                 <WButton
                   size="sm"
                   icon="check"
@@ -66,10 +82,28 @@ export function TasksPage() {
                   color={task.status === "done" ? "success" : "neutral"}
                   onClick={() => setTaskStatus(task.id)}
                 />
-                <WButton size="sm" variant="subtle" color="neutral" onClick={() => setScheduling(task)}>
+                <WButton
+                  size="sm"
+                  variant="subtle"
+                  color="neutral"
+                  onClick={() => {
+                    setEditingTask(null);
+                    setMoving(null);
+                    setScheduling(task);
+                  }}
+                >
                   Schedule
                 </WButton>
-                <WButton size="sm" variant="subtle" color="neutral" onClick={() => setMoving(task)}>
+                <WButton
+                  size="sm"
+                  variant="subtle"
+                  color="neutral"
+                  onClick={() => {
+                    setEditingTask(null);
+                    setScheduling(null);
+                    setMoving(task);
+                  }}
+                >
                   Move
                 </WButton>
                 <WButton
@@ -87,16 +121,26 @@ export function TasksPage() {
       </WCard>
 
       <TimeDialog
-        open={scheduling !== null}
-        title="Schedule"
-        description={scheduling?.title ?? ""}
-        titleEditable={false}
-        timeRequired
-        initialSpace={scheduling?.space ?? ""}
+        open={scheduling !== null || editingTask !== null}
+        title={editingTask ? "Edit" : "Schedule"}
+        description={
+          editingTask
+            ? "Change the title or space. It stays loose until you schedule it."
+            : (scheduling?.title ?? "")
+        }
+        titleEditable={editingTask !== null}
+        timeRequired={scheduling !== null}
+        showSchedule={editingTask === null}
+        initialTitle={editingTask?.title ?? ""}
+        initialSpace={editingTask?.space ?? scheduling?.space ?? ""}
         initialDate={date}
-        submitLabel="Schedule"
+        submitLabel={editingTask ? "Save" : "Schedule"}
+        submitIcon={editingTask ? "check" : "plus"}
+        onDelete={editingTask ? () => removeTask(editingTask.id) : undefined}
         onOpenChange={(open) => {
-          if (!open) setScheduling(null);
+          if (open) return;
+          setScheduling(null);
+          setEditingTask(null);
         }}
         onSubmit={save}
       />

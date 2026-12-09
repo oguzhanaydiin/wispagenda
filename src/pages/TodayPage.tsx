@@ -7,11 +7,27 @@ import { MoveDialog, TimeDialog } from "../TimeDialog";
 import { formatClock, toMinutes } from "../time";
 
 export function TodayPage() {
-  const { blocks, tasks, now, date, isToday, setStatus, addTask, removeTask, setTaskStatus, moveTask, schedule, updateBlock, removeBlock } = useDay();
+  const {
+    blocks,
+    tasks,
+    now,
+    date,
+    isToday,
+    setStatus,
+    addTask,
+    updateTask,
+    removeTask,
+    setTaskStatus,
+    moveTask,
+    schedule,
+    updateBlock,
+    removeBlock,
+  } = useDay();
   const [addOpen, setAddOpen] = useState(false);
   const [scheduling, setScheduling] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [editing, setEditing] = useState<Block | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const label = formatClock(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const isOpen = (block: Block) => block.status !== "done" && block.status !== "skipped";
@@ -23,6 +39,10 @@ export function TodayPage() {
 
   function saveItem(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
     const day = value.date ?? date;
+    if (editingTask) {
+      if (updateTask(editingTask.id, { title: value.title, space: value.space, date: day })) setEditingTask(null);
+      return;
+    }
     if (editing) {
       if (updateBlock(editing.id, { ...value, date: day })) setEditing(null);
       return;
@@ -53,6 +73,7 @@ export function TodayPage() {
   function openAdd() {
     setScheduling(null);
     setEditing(null);
+    setEditingTask(null);
     setMoving(null);
     setAddOpen(true);
   }
@@ -60,6 +81,7 @@ export function TodayPage() {
   function openSchedule(task: Task) {
     setAddOpen(false);
     setEditing(null);
+    setEditingTask(null);
     setMoving(null);
     setScheduling(task);
   }
@@ -67,6 +89,7 @@ export function TodayPage() {
   function openMove(task: Task) {
     setAddOpen(false);
     setEditing(null);
+    setEditingTask(null);
     setScheduling(null);
     setMoving(task);
   }
@@ -74,8 +97,17 @@ export function TodayPage() {
   function openEdit(block: Block) {
     setAddOpen(false);
     setScheduling(null);
+    setEditingTask(null);
     setMoving(null);
     setEditing(block);
+  }
+
+  function openEditTask(task: Task) {
+    setAddOpen(false);
+    setScheduling(null);
+    setEditing(null);
+    setMoving(null);
+    setEditingTask(task);
   }
 
   return (
@@ -100,12 +132,12 @@ export function TodayPage() {
             <ul>
               {orderedTasks(tasks).map((task) => (
                 <li key={task.id} className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3 last:border-b-0 dark:border-neutral-800">
-                  <div className="min-w-0 flex-1">
+                  <button type="button" className="min-w-0 flex-1 text-left" aria-label={`Edit ${task.title}`} onClick={() => openEditTask(task)}>
                     <div className={`truncate text-sm ${task.status === "done" ? "text-neutral-400" : "font-medium"}`}>{task.title}</div>
                     {task.space ? (
                       <div className="truncate text-xs text-neutral-500 dark:text-neutral-400">{task.space}</div>
                     ) : null}
-                  </div>
+                  </button>
                   <WButton
                     size="sm"
                     icon="check"
@@ -143,31 +175,41 @@ export function TodayPage() {
         style={{ width: 56, height: 56, padding: 0, borderRadius: 9999 }}
       />
       <TimeDialog
-        open={addOpen || scheduling !== null || editing !== null}
-        title={editing ? "Edit" : scheduling ? "Schedule" : "Add"}
+        open={addOpen || scheduling !== null || editing !== null || editingTask !== null}
+        title={editing || editingTask ? "Edit" : scheduling ? "Schedule" : "Add"}
         description={
-          editing
-            ? "Change this block, send it to another day, or take it off the clock."
-            : scheduling
-              ? scheduling.title
-              : "A start and end put it on the clock. Leave both empty and it stays loose."
+          editingTask
+            ? "Change the title or space. It stays loose until you schedule it."
+            : editing
+              ? "Change this block, send it to another day, or take it off the clock."
+              : scheduling
+                ? scheduling.title
+                : "A start and end put it on the clock. Leave both empty and it stays loose."
         }
-        initialTitle={editing?.title ?? ""}
+        initialTitle={editing?.title ?? editingTask?.title ?? ""}
         initialStart={editing?.time ?? ""}
         initialEnd={editing?.end ?? ""}
         initialKind={editing?.kind ?? "Focus"}
-        initialSpace={editing?.space ?? scheduling?.space ?? ""}
+        initialSpace={editing?.space ?? editingTask?.space ?? scheduling?.space ?? ""}
         initialDate={date}
         titleEditable={scheduling === null}
         timeRequired={scheduling !== null || editing !== null}
-        submitLabel={editing ? "Save" : scheduling ? "Schedule" : "Add"}
-        submitIcon={editing ? "check" : "plus"}
-        onDelete={editing ? () => removeBlock(editing.id) : undefined}
+        showSchedule={editingTask === null}
+        submitLabel={editing || editingTask ? "Save" : scheduling ? "Schedule" : "Add"}
+        submitIcon={editing || editingTask ? "check" : "plus"}
+        onDelete={
+          editing
+            ? () => removeBlock(editing.id)
+            : editingTask
+              ? () => removeTask(editingTask.id)
+              : undefined
+        }
         onOpenChange={(open) => {
           if (open) return;
           setAddOpen(false);
           setScheduling(null);
           setEditing(null);
+          setEditingTask(null);
         }}
         onSubmit={saveItem}
       />

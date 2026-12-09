@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { WButton, WFormField, WInput, WModal, WSelect } from "wispui";
+import { useDay } from "./day";
 import { blockKinds, type BlockKind } from "./sample";
 
 export function TimeDialog({
@@ -37,6 +38,8 @@ export function TimeDialog({
   onSubmit: (value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) => void;
   onDelete?: () => void;
 }) {
+  const { spaces } = useDay();
+  const spaceListId = useId();
   const [itemTitle, setItemTitle] = useState(initialTitle);
   const [start, setStart] = useState(initialStart);
   const [end, setEnd] = useState(initialEnd);
@@ -143,13 +146,19 @@ export function TimeDialog({
             onChange={(event) => setKind(event.currentTarget.value as BlockKind)}
           />
         </WFormField>
-        <WFormField label="Space" hint="Optional">
+        <WFormField label="Space" hint="Optional. Pick one or type a new name.">
           <WInput
+            list={spaceListId}
             aria-label="Space"
             placeholder="Calculus, Thesis, Client work"
             value={space}
             onChange={(event) => setSpace(event.currentTarget.value)}
           />
+          <datalist id={spaceListId}>
+            {spaces.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </WFormField>
       </form>
     </WModal>

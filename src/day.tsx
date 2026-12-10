@@ -37,6 +37,7 @@ type DayValue = {
   goToday: () => void;
   setStatus: (id: string, status: BlockStatus) => void;
   addTask: (title: string, space?: string, date?: string) => void;
+  updateTask: (id: string, input: { title: string; space?: string; date?: string }) => boolean;
   removeTask: (id: string) => void;
   setTaskStatus: (id: string) => void;
   moveTask: (id: string, date: string) => boolean;
@@ -52,9 +53,9 @@ type DayValue = {
 const DayContext = createContext<DayValue | null>(null);
 
 function seedToday(days: Record<string, SavedDay>, today: string) {
-  if (days[today]) return days;
+  // Sample only on a blank device. Once any day exists (even empty after wipe), leave it alone.
+  if (Object.keys(days).length > 0) return days;
   return {
-    ...days,
     [today]: {
       blocks: todayBlocks.map((block) => ({ ...block })),
       tasks: looseTasks.map((task) => ({ ...task })),
@@ -122,6 +123,39 @@ export function DayProvider({ children }: { children: ReactNode }) {
         const there = all[target] ?? emptyDay();
         return { ...all, [target]: { ...there, tasks: [...there.tasks, task] } };
       });
+    },
+    updateTask(id, input) {
+      const title = input.title.trim();
+      if (!title) return false;
+      const source = days[date] ?? emptyDay();
+      const existing = source.tasks.find((item) => item.id === id);
+      if (!existing) return false;
+      const target = picked(input.date, date);
+      const next: Task = {
+        ...existing,
+        title,
+        space: input.space !== undefined ? input.space.trim() : existing.space,
+      };
+      setDays((all) => {
+        const from = all[date] ?? emptyDay();
+        if (!from.tasks.some((item) => item.id === id)) return all;
+        if (target === date) {
+          return {
+            ...all,
+            [date]: {
+              ...from,
+              tasks: from.tasks.map((item) => (item.id === id ? next : item)),
+            },
+          };
+        }
+        const there = all[target] ?? emptyDay();
+        return {
+          ...all,
+          [date]: { ...from, tasks: from.tasks.filter((item) => item.id !== id) },
+          [target]: { ...there, tasks: [...there.tasks.filter((item) => item.id !== id), next] },
+        };
+      });
+      return true;
     },
     removeTask(id) {
       change((day) => ({ ...day, tasks: day.tasks.filter((item) => item.id !== id) }));

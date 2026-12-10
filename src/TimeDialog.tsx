@@ -15,6 +15,7 @@ export function TimeDialog({
   initialDate,
   titleEditable = true,
   timeRequired = false,
+  showSchedule = true,
   submitLabel,
   submitIcon = "plus",
   onOpenChange,
@@ -32,6 +33,7 @@ export function TimeDialog({
   initialDate?: string;
   titleEditable?: boolean;
   timeRequired?: boolean;
+  showSchedule?: boolean;
   submitLabel: string;
   submitIcon?: "plus" | "check";
   onOpenChange: (open: boolean) => void;
@@ -123,29 +125,33 @@ export function TimeDialog({
             />
           </WFormField>
         ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          <WFormField label="Starts" hint={timeRequired ? undefined : "Optional"}>
-            <WInput
-              type="time"
-              required={timeRequired}
-              autoFocus={!titleEditable}
-              aria-label="Starts"
-              value={start}
-              onChange={(event) => setStart(event.currentTarget.value)}
-            />
-          </WFormField>
-          <WFormField label="Ends" hint="Optional">
-            <WInput type="time" aria-label="Ends" value={end} onChange={(event) => setEnd(event.currentTarget.value)} />
-          </WFormField>
-        </div>
-        <WFormField label="Tag">
-          <WSelect
-            aria-label="Tag"
-            items={blockKinds}
-            value={kind}
-            onChange={(event) => setKind(event.currentTarget.value as BlockKind)}
-          />
-        </WFormField>
+        {showSchedule ? (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <WFormField label="Starts" hint={timeRequired ? undefined : "Optional"}>
+                <WInput
+                  type="time"
+                  required={timeRequired}
+                  autoFocus={!titleEditable}
+                  aria-label="Starts"
+                  value={start}
+                  onChange={(event) => setStart(event.currentTarget.value)}
+                />
+              </WFormField>
+              <WFormField label="Ends" hint="Optional">
+                <WInput type="time" aria-label="Ends" value={end} onChange={(event) => setEnd(event.currentTarget.value)} />
+              </WFormField>
+            </div>
+            <WFormField label="Tag">
+              <WSelect
+                aria-label="Tag"
+                items={blockKinds}
+                value={kind}
+                onChange={(event) => setKind(event.currentTarget.value as BlockKind)}
+              />
+            </WFormField>
+          </>
+        ) : null}
         <WFormField label="Space" hint="Optional. Pick one or type a new name.">
           <WInput
             list={spaceListId}

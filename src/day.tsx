@@ -35,7 +35,7 @@ type DayValue = {
   previous: () => void;
   next: () => void;
   goToday: () => void;
-  setStatus: (id: string, status: BlockStatus) => void;
+  setStatus: (id: string, status: BlockStatus, onDate?: string) => void;
   addTask: (title: string, space?: string, date?: string) => void;
   updateTask: (id: string, input: { title: string; space?: string; date?: string }) => boolean;
   removeTask: (id: string) => void;
@@ -106,13 +106,21 @@ export function DayProvider({ children }: { children: ReactNode }) {
     goToday() {
       setDate(todayKey());
     },
-    setStatus(id, status) {
-      change((day) => ({
-        ...day,
-        blocks: day.blocks.map((item) =>
-          item.id === id ? { ...item, status: item.status === status ? undefined : status } : item,
-        ),
-      }));
+    setStatus(id, status, onDate) {
+      const target = picked(onDate, date);
+      setDays((all) => {
+        const day = all[target] ?? emptyDay();
+        if (!day.blocks.some((item) => item.id === id)) return all;
+        return {
+          ...all,
+          [target]: {
+            ...day,
+            blocks: day.blocks.map((item) =>
+              item.id === id ? { ...item, status: item.status === status ? undefined : status } : item,
+            ),
+          },
+        };
+      });
     },
     addTask(title, space = "", toDate) {
       const trimmed = title.trim();

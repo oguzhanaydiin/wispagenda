@@ -1,7 +1,28 @@
-# Tauri + React + Typescript
+# Wispagenda
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+Personal workday agenda on this device. Plan the clock, keep loose tasks, and park notes on the desk. Everything stays local — no account, no sync.
 
-## Recommended IDE Setup
+## Run
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```bash
+pnpm install
+pnpm tauri dev
+```
+
+Web-only (no desktop shell):
+
+```bash
+pnpm dev
+```
+
+## Windows install build
+
+```bash
+pnpm tauri build
+```
+
+Installer output lands under `src-tauri/target/release/bundle/` (NSIS and/or MSI). Install from there on this machine.
+
+## Stack
+
+Tauri 2, React 19, Vite, TypeScript, [wispui](https://github.com/oguzhanaydiin/wispui).

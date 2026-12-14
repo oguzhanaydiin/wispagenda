@@ -77,6 +77,27 @@ export function knownSpaces(days: Record<string, SavedDay>) {
   return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
+export function renameSpace(days: Record<string, SavedDay>, from: string, to: string) {
+  const source = from.trim();
+  const target = to.trim();
+  if (!source || !target) return days;
+  const key = source.toLowerCase();
+  if (target.toLowerCase() === key && target === source) return days;
+
+  const next: Record<string, SavedDay> = {};
+  for (const [dayKey, day] of Object.entries(days)) {
+    next[dayKey] = {
+      blocks: day.blocks.map((block) =>
+        block.space.trim().toLowerCase() === key ? { ...block, space: target } : block,
+      ),
+      tasks: day.tasks.map((task) =>
+        task.space.trim().toLowerCase() === key ? { ...task, space: target } : task,
+      ),
+    };
+  }
+  return next;
+}
+
 function rememberSpace(seen: Map<string, string>, space: string) {
   const name = space.trim();
   if (!name) return;

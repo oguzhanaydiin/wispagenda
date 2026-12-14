@@ -1,4 +1,5 @@
-import { WBadge, WCard } from "wispui";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { WBadge, WButton, WCard, WFormField, WInput, WModal } from "wispui";
 import { useDay } from "../day";
 import { todayKey } from "../desk";
 import { weekOf, type SavedDay } from "../days";
@@ -20,8 +21,9 @@ type SpaceGroup = {
 };
 
 export function SpacesPage() {
-  const { days, date, now, selectDate } = useDay();
-  const spaces = spacesForWeek(days, date, now);
+  const { days, date, now, selectDate, spaces, replaceSpace } = useDay();
+  const weekSpaces = spacesForWeek(days, date, now);
+  const [renaming, setRenaming] = useState<string | null>(null);
 
   function openDay(key: string) {
     selectDate(key);
@@ -29,7 +31,7 @@ export function SpacesPage() {
     window.dispatchEvent(new PopStateEvent("popstate"));
   }
 
-  if (spaces.length === 0) {
+  if (weekSpaces.length === 0) {
     return (
       <div className="mx-auto max-w-2xl">
         <WCard title="Spaces" description="Nothing in a space this week yet.">
@@ -43,13 +45,18 @@ export function SpacesPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      {spaces.map((space) => (
+      {weekSpaces.map((space) => (
         <WCard
           key={space.name}
           title={space.name}
           description={`${space.blocks} on the clock · ${space.loose} loose`}
           ui={{ body: "p-0" }}
         >
+          <div className="flex justify-end border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+            <WButton size="sm" variant="subtle" color="neutral" onClick={() => setRenaming(space.name)}>
+              Rename
+            </WButton>
+          </div>
           <ul>
             {space.days.map((day) => (
               <li key={day.key} className="border-b border-neutral-200 last:border-b-0 dark:border-neutral-800">
@@ -81,7 +88,99 @@ export function SpacesPage() {
           </ul>
         </WCard>
       ))}
+
+      <RenameSpaceDialog
+        open={renaming !== null}
+        from={renaming ?? ""}
+        spaces={spaces}
+        onOpenChange={(open) => {
+          if (!open) setRenaming(null);
+        }}
+        onSave={(to) => {
+          if (!renaming) return;
+          if (replaceSpace(renaming, to)) setRenaming(null);
+        }}
+      />
     </div>
+  );
+}
+
+function RenameSpaceDialog({
+  open,
+  from,
+  spaces,
+  onOpenChange,
+  onSave,
+}: {
+  open: boolean;
+  from: string;
+  spaces: string[];
+  onOpenChange: (open: boolean) => void;
+  onSave: (to: string) => void;
+}) {
+  const listId = useId();
+  const [name, setName] = useState(from);
+  const trimmed = name.trim();
+  const mergeInto = spaces.find(
+    (space) => space.toLowerCase() === trimmed.toLowerCase() && space.toLowerCase() !== from.toLowerCase(),
+  );
+  const unchanged = trimmed.toLowerCase() === from.toLowerCase() && trimmed === from;
+  const suggestions = spaces.filter((space) => space.toLowerCase() !== from.toLowerCase());
+
+  useEffect(() => {
+    if (!open) return;
+    setName(from);
+  }, [open, from]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!trimmed || unchanged) return;
+    onSave(mergeInto ?? trimmed);
+  }
+
+  return (
+    <WModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={mergeInto ? "Merge space?" : "Rename space"}
+      description={
+        mergeInto
+          ? `Everything named ${from} moves into ${mergeInto} on every day.`
+          : `Change ${from} on every day on this device. Use another existing name to merge.`
+      }
+      close={
+        <WButton color="neutral" variant="subtle" size="sm" icon="x" aria-label="Close" onClick={() => onOpenChange(false)} />
+      }
+      footer={({ close }) => (
+        <>
+          <WButton color="neutral" variant="subtle" onClick={close}>
+            Cancel
+          </WButton>
+          <WButton type="submit" form="rename-space-form" icon="check" disabled={!trimmed || unchanged}>
+            {mergeInto ? "Merge" : "Save"}
+          </WButton>
+        </>
+      )}
+    >
+      <form id="rename-space-form" className="space-y-4" onSubmit={submit}>
+        <WFormField label="Name">
+          <WInput
+            list={listId}
+            required
+            autoFocus
+            aria-label="Space name"
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+          />
+          <datalist id={listId}>
+            {suggestions.map((space) => (
+              <option key={space} value={space} />
+            ))}
+          </datalist>
+        </WFormField>
+      </form>
+    </WModal>
   );
 }
 

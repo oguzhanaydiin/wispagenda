@@ -1,8 +1,9 @@
 import type { WNavItem } from "wispui";
-import { CalendarIcon, DeskIcon, ReviewIcon, SettingsIcon, SpacesIcon, WeekIcon } from "./icons";
+import { CalendarIcon, DeskIcon, FocusIcon, ReviewIcon, SettingsIcon, SpacesIcon, WeekIcon } from "./icons";
 
 export const navItems: WNavItem[] = [
   { label: "Today", href: "/", icon: <CalendarIcon />, exact: true },
+  { label: "Focus", href: "/focus", icon: <FocusIcon /> },
   { label: "Desk", href: "/desk", icon: <DeskIcon /> },
   { label: "Week", href: "/week", icon: <WeekIcon /> },
   { label: "Tasks", href: "/tasks", icon: "check" },

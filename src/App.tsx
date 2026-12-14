@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DeskPage } from "./pages/DeskPage";
+import { FocusPage } from "./pages/FocusPage";
 import { ReviewPage } from "./pages/ReviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SpacesPage } from "./pages/SpacesPage";
@@ -10,6 +11,7 @@ import { AppShell } from "./shell/AppShell";
 
 const pages = {
   "/": { title: "Today", description: "What is on the clock, and what is still loose.", page: TodayPage },
+  "/focus": { title: "Focus", description: "The block you are in now.", page: FocusPage },
   "/desk": { title: "Desk", description: "Notes and pictures for this day.", page: DeskPage },
   "/week": { title: "Week", description: "Each day's clock, and what is still loose.", page: WeekPage },
   "/tasks": { title: "Tasks", description: "What is still loose.", page: TasksPage },

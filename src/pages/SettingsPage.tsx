@@ -3,7 +3,7 @@ import { WButton, WCard, WModal } from "wispui";
 import { downloadBackup } from "../backup";
 import { useDay } from "../day";
 
-const appVersion = "0.1.0";
+const appVersion = "1.0.0";
 
 export function SettingsPage() {
   const { wipeAll, importBackup } = useDay();

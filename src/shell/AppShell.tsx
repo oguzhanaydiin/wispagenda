@@ -35,18 +35,20 @@ export function AppShell({
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <div className="flex items-center gap-1">
+              <span className={isToday ? "invisible pointer-events-none" : undefined} aria-hidden={isToday || undefined}>
+                <WButton size="sm" variant="subtle" onClick={goToday} tabIndex={isToday ? -1 : undefined}>
+                  Today
+                </WButton>
+              </span>
               <span className="inline-flex rotate-90">
                 <WButton size="sm" variant="subtle" color="neutral" icon="chevron" aria-label="Previous day" onClick={previous} />
               </span>
-              <span className="px-1 text-sm text-neutral-500 dark:text-neutral-400">{formatDay(date)}</span>
+              <span className="inline-block w-28 shrink-0 truncate px-1 text-center text-sm tabular-nums text-neutral-500 dark:text-neutral-400">
+                {formatDay(date)}
+              </span>
               <span className="inline-flex -rotate-90">
                 <WButton size="sm" variant="subtle" color="neutral" icon="chevron" aria-label="Next day" onClick={next} />
               </span>
-              {isToday ? null : (
-                <WButton size="sm" variant="subtle" onClick={goToday}>
-                  Today
-                </WButton>
-              )}
             </div>
             <ThemeButton />
           </div>

@@ -8,6 +8,7 @@ export const navItems: WNavItem[] = [
   { label: "Week", href: "/week", icon: <WeekIcon /> },
   { label: "Tasks", href: "/tasks", icon: "check" },
   { label: "Spaces", href: "/spaces", icon: <SpacesIcon /> },
+  { label: "Search", href: "/search", icon: "search" },
   { label: "Review", href: "/review", icon: <ReviewIcon /> },
   { label: "Settings", href: "/settings", icon: <SettingsIcon /> },
 ];

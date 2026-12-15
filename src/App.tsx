@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { DeskPage } from "./pages/DeskPage";
 import { FocusPage } from "./pages/FocusPage";
 import { ReviewPage } from "./pages/ReviewPage";
+import { SearchPage } from "./pages/SearchPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SpacesPage } from "./pages/SpacesPage";
 import { TasksPage } from "./pages/TasksPage";
@@ -16,6 +17,7 @@ const pages = {
   "/week": { title: "Week", description: "Each day's clock, and what is still loose.", page: WeekPage },
   "/tasks": { title: "Tasks", description: "What is still loose.", page: TasksPage },
   "/spaces": { title: "Spaces", description: "The open week, grouped by space.", page: SpacesPage },
+  "/search": { title: "Search", description: "Find work by title or space on this device.", page: SearchPage },
   "/review": { title: "Review", description: "How the day went.", page: ReviewPage },
   "/settings": { title: "Settings", description: "This device, backups, and about the app.", page: SettingsPage },
 } as const;

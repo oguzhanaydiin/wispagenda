@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
-import { emptyDay, isDayKey, knownSpaces, loadDays, saveDays, shiftKey, type SavedDay } from "./days";
+import { emptyDay, isDayKey, knownSpaces, loadDays, renameSpace, saveDays, shiftKey, type SavedDay } from "./days";
 import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockStatus, type Task } from "./sample";
 import { rangeFrom, toMinutes, useMinuteClock } from "./time";
 
@@ -45,6 +45,7 @@ type DayValue = {
   updateBlock: (id: string, input: BlockInput) => boolean;
   removeBlock: (id: string) => void;
   spaces: string[];
+  replaceSpace: (from: string, to: string) => boolean;
   dataRevision: number;
   wipeAll: () => void;
   importBackup: (raw: string) => void;
@@ -249,6 +250,13 @@ export function DayProvider({ children }: { children: ReactNode }) {
     },
     removeBlock(id) {
       change((day) => ({ ...day, blocks: day.blocks.filter((item) => item.id !== id) }));
+    },
+    replaceSpace(from, to) {
+      const next = renameSpace(days, from, to);
+      if (next === days) return false;
+      setDays(next);
+      setDataRevision((value) => value + 1);
+      return true;
     },
     dataRevision,
     wipeAll() {

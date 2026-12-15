@@ -77,6 +77,73 @@ export function knownSpaces(days: Record<string, SavedDay>) {
   return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 }
 
+export type SearchHit =
+  | {
+      id: string;
+      kind: "block";
+      day: string;
+      title: string;
+      space: string;
+      time: string;
+      end: string;
+      tag: Block["kind"];
+      status?: Block["status"];
+    }
+  | {
+      id: string;
+      kind: "task";
+      day: string;
+      title: string;
+      space: string;
+      status?: Task["status"];
+    };
+
+export function searchDays(days: Record<string, SavedDay>, query: string): SearchHit[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+
+  const hits: SearchHit[] = [];
+  for (const [day, saved] of Object.entries(days)) {
+    for (const block of saved.blocks) {
+      if (!matches(needle, block.title, block.space)) continue;
+      hits.push({
+        id: block.id,
+        kind: "block",
+        day,
+        title: block.title,
+        space: block.space,
+        time: block.time,
+        end: block.end,
+        tag: block.kind,
+        status: block.status,
+      });
+    }
+    for (const task of saved.tasks) {
+      if (!matches(needle, task.title, task.space)) continue;
+      hits.push({
+        id: task.id,
+        kind: "task",
+        day,
+        title: task.title,
+        space: task.space,
+        status: task.status,
+      });
+    }
+  }
+
+  return hits.sort((a, b) => {
+    if (a.day !== b.day) return b.day.localeCompare(a.day);
+    if (a.kind === "block" && b.kind === "block") return a.time.localeCompare(b.time);
+    if (a.kind === "block") return -1;
+    if (b.kind === "block") return 1;
+    return a.title.localeCompare(b.title);
+  });
+}
+
+function matches(needle: string, title: string, space: string) {
+  return title.toLowerCase().includes(needle) || space.toLowerCase().includes(needle);
+}
+
 export function renameSpace(days: Record<string, SavedDay>, from: string, to: string) {
   const source = from.trim();
   const target = to.trim();

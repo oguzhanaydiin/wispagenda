@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { WButton, WCard, WModal } from "wispui";
-import { downloadBackup } from "../backup";
+import { copyBackup, downloadBackup, readClipboardBackup } from "../backup";
 import { useDay } from "../day";
 
 const appVersion = "1.0.0";
@@ -31,6 +31,27 @@ export function SettingsPage() {
     }
   }
 
+  async function onCopy() {
+    try {
+      await copyBackup();
+      flash("Backup copied. Paste it on another device to move your days.");
+    } catch {
+      setNotice("");
+      setError("Could not copy the backup. Try Export instead.");
+    }
+  }
+
+  async function onPaste() {
+    try {
+      const raw = await readClipboardBackup();
+      importBackup(raw);
+      flash("Backup restored from the clipboard.");
+    } catch (cause) {
+      setNotice("");
+      setError(cause instanceof Error ? cause.message : "Could not read a backup from the clipboard.");
+    }
+  }
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <WCard title="About" description="Wispagenda on this device.">
@@ -50,7 +71,10 @@ export function SettingsPage() {
         </dl>
       </WCard>
 
-      <WCard title="Backup" description="Keep a copy of the days and the desk, or bring one back.">
+      <WCard
+        title="Backup"
+        description="Keep a copy of the days and the desk, or bring one back. Copy and paste move work to another device without an account."
+      >
         <div className="flex flex-wrap gap-2">
           <WButton
             variant="subtle"
@@ -69,6 +93,12 @@ export function SettingsPage() {
           </WButton>
           <WButton variant="subtle" color="neutral" onClick={() => fileRef.current?.click()}>
             Import
+          </WButton>
+          <WButton variant="subtle" color="neutral" onClick={onCopy}>
+            Copy
+          </WButton>
+          <WButton variant="subtle" color="neutral" onClick={onPaste}>
+            Paste
           </WButton>
           <input
             ref={fileRef}

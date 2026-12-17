@@ -1,8 +1,18 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
-import { emptyDay, isDayKey, knownSpaces, loadDays, renameSpace, saveDays, shiftKey, type SavedDay } from "./days";
-import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockStatus, type Task } from "./sample";
+import {
+  emptyDay,
+  isDayKey,
+  knownSpaces,
+  loadDays,
+  renameSpace,
+  sameWeekdayKeys,
+  saveDays,
+  shiftKey,
+  type SavedDay,
+} from "./days";
+import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockRepeat, type BlockStatus, type Task } from "./sample";
 import { rangeFrom, toMinutes, useMinuteClock } from "./time";
 
 type ScheduleInput = {
@@ -13,6 +23,7 @@ type ScheduleInput = {
   kind: BlockKind;
   taskId?: string;
   date?: string;
+  repeat?: BlockRepeat | "";
 };
 
 type BlockInput = {
@@ -22,6 +33,7 @@ type BlockInput = {
   kind: BlockKind;
   space?: string;
   date?: string;
+  repeat?: BlockRepeat | "";
 };
 
 type DayValue = {
@@ -200,23 +212,27 @@ export function DayProvider({ children }: { children: ReactNode }) {
       const title = input.title.trim();
       if (!span || !title) return false;
       const target = picked(input.date, date);
-      const block: Block = {
-        id: crypto.randomUUID(),
+      const weekly = input.repeat === "weekly";
+      const seriesId = weekly ? crypto.randomUUID() : undefined;
+      const base: Omit<Block, "id"> = {
         ...span,
         title,
         space: input.space ?? "",
         kind: input.kind,
+        ...(weekly ? { repeat: "weekly" as const, seriesId } : {}),
       };
       setDays((all) => {
         const source = all[date] ?? emptyDay();
         const tasks = input.taskId ? source.tasks.filter((item) => item.id !== input.taskId) : source.tasks;
-        if (target === date) return { ...all, [date]: withBlock({ ...source, tasks }, block) };
-        const there = all[target] ?? emptyDay();
-        return {
-          ...all,
-          [date]: { ...source, tasks },
-          [target]: withBlock(there, block),
-        };
+        let next = { ...all, [date]: { ...source, tasks } };
+        if (weekly && seriesId) {
+          next = plantWeekly(next, target, base, seriesId);
+        } else {
+          const block: Block = { id: crypto.randomUUID(), ...base };
+          const there = next[target] ?? emptyDay();
+          next = { ...next, [target]: withBlock(there, block) };
+        }
+        return next;
       });
       return true;
     },
@@ -228,22 +244,39 @@ export function DayProvider({ children }: { children: ReactNode }) {
       const existing = source.blocks.find((item) => item.id === id);
       if (!existing) return false;
       const target = picked(input.date, date);
-      const next: Block = {
-        ...existing,
-        ...span,
-        title,
-        kind: input.kind,
-        space: input.space !== undefined ? input.space.trim() : existing.space,
-      };
+      const space = input.space !== undefined ? input.space.trim() : existing.space;
+      const weekly = input.repeat === "weekly";
+      const seriesId = weekly ? existing.seriesId ?? crypto.randomUUID() : undefined;
+      const patch = { ...span, title, space, kind: input.kind };
+
       setDays((all) => {
         const from = all[date] ?? emptyDay();
         if (!from.blocks.some((item) => item.id === id)) return all;
-        if (target === date) return { ...all, [date]: withBlock(from, next) };
+
+        // Same-day edit of an existing weekly series: update this day and future.
+        if (weekly && existing.seriesId && target === date) {
+          return patchWeeklyFuture(all, target, existing.seriesId, patch);
+        }
+
+        // Turning weekly on (or moving while weekly): drop this occurrence, plant a fresh series.
+        if (weekly && seriesId) {
+          const cleared = {
+            ...all,
+            [date]: { ...from, blocks: from.blocks.filter((item) => item.id !== id) },
+          };
+          return plantWeekly(cleared, target, { ...patch, repeat: "weekly", seriesId }, seriesId);
+        }
+
+        // One-off edit (also detaches from a series).
+        const detached: Block = { ...existing, ...patch };
+        delete detached.repeat;
+        delete detached.seriesId;
+        if (target === date) return { ...all, [date]: withBlock(from, detached) };
         const there = all[target] ?? emptyDay();
         return {
           ...all,
           [date]: { ...from, blocks: from.blocks.filter((item) => item.id !== id) },
-          [target]: withBlock(there, next),
+          [target]: withBlock(there, detached),
         };
       });
       return true;
@@ -301,4 +334,53 @@ function withBlock(day: SavedDay, block: Block) {
       (a, b) => toMinutes(a.time) - toMinutes(b.time),
     ),
   };
+}
+
+function plantWeekly(
+  days: Record<string, SavedDay>,
+  start: string,
+  template: Omit<Block, "id" | "status">,
+  seriesId: string,
+) {
+  let next = { ...days };
+  for (const key of sameWeekdayKeys(start)) {
+    const day = next[key] ?? emptyDay();
+    const block: Block = {
+      id: crypto.randomUUID(),
+      time: template.time,
+      end: template.end,
+      title: template.title,
+      space: template.space,
+      kind: template.kind,
+      repeat: "weekly",
+      seriesId,
+    };
+    const cleaned = { ...day, blocks: day.blocks.filter((item) => item.seriesId !== seriesId) };
+    next = { ...next, [key]: withBlock(cleaned, block) };
+  }
+  return next;
+}
+
+function patchWeeklyFuture(
+  days: Record<string, SavedDay>,
+  fromDay: string,
+  seriesId: string,
+  patch: { title: string; time: string; end: string; kind: BlockKind; space: string },
+) {
+  let next: Record<string, SavedDay> = { ...days };
+  for (const [key, day] of Object.entries(days)) {
+    if (key < fromDay) continue;
+    let touched = false;
+    const blocks = day.blocks.map((item) => {
+      if (item.seriesId !== seriesId) return item;
+      touched = true;
+      return { ...item, ...patch, repeat: "weekly" as const, seriesId };
+    });
+    if (!touched) continue;
+    next[key] = {
+      ...day,
+      blocks: [...blocks].sort((a, b) => toMinutes(a.time) - toMinutes(b.time)),
+    };
+  }
+  return plantWeekly(next, fromDay, { ...patch, repeat: "weekly", seriesId }, seriesId);
 }

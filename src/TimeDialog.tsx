@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { WButton, WFormField, WInput, WModal, WSelect } from "wispui";
 import { useDay } from "./day";
-import { blockKinds, type BlockKind } from "./sample";
+import { blockKinds, blockRepeats, type BlockKind, type BlockRepeat } from "./sample";
 
 export function TimeDialog({
   open,
@@ -12,6 +12,7 @@ export function TimeDialog({
   initialEnd = "",
   initialKind = "Focus",
   initialSpace = "",
+  initialRepeat = "",
   initialDate,
   titleEditable = true,
   timeRequired = false,
@@ -30,6 +31,7 @@ export function TimeDialog({
   initialEnd?: string;
   initialKind?: BlockKind;
   initialSpace?: string;
+  initialRepeat?: BlockRepeat | "";
   initialDate?: string;
   titleEditable?: boolean;
   timeRequired?: boolean;
@@ -37,7 +39,15 @@ export function TimeDialog({
   submitLabel: string;
   submitIcon?: "plus" | "check";
   onOpenChange: (open: boolean) => void;
-  onSubmit: (value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) => void;
+  onSubmit: (value: {
+    title: string;
+    start: string;
+    end: string;
+    kind: BlockKind;
+    space: string;
+    date?: string;
+    repeat: BlockRepeat | "";
+  }) => void;
   onDelete?: () => void;
 }) {
   const { spaces } = useDay();
@@ -47,6 +57,7 @@ export function TimeDialog({
   const [end, setEnd] = useState(initialEnd);
   const [kind, setKind] = useState<BlockKind>(initialKind);
   const [space, setSpace] = useState(initialSpace);
+  const [repeat, setRepeat] = useState<BlockRepeat | "">(initialRepeat);
   const [day, setDay] = useState(initialDate ?? "");
 
   useEffect(() => {
@@ -56,8 +67,9 @@ export function TimeDialog({
     setEnd(initialEnd);
     setKind(initialKind);
     setSpace(initialSpace);
+    setRepeat(initialRepeat);
     setDay(initialDate ?? "");
-  }, [open, initialTitle, initialStart, initialEnd, initialKind, initialSpace, initialDate]);
+  }, [open, initialTitle, initialStart, initialEnd, initialKind, initialSpace, initialRepeat, initialDate]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,6 +79,7 @@ export function TimeDialog({
       end,
       kind,
       space: space.trim(),
+      repeat: start.slice(0, 5) ? repeat : "",
       ...(initialDate !== undefined ? { date: day } : {}),
     });
   }
@@ -148,6 +161,17 @@ export function TimeDialog({
                 items={blockKinds}
                 value={kind}
                 onChange={(event) => setKind(event.currentTarget.value as BlockKind)}
+              />
+            </WFormField>
+            <WFormField
+              label="Repeat"
+              hint={repeat === "weekly" ? "Same weekday for the next weeks. Edits update this day and future." : undefined}
+            >
+              <WSelect
+                aria-label="Repeat"
+                items={[...blockRepeats]}
+                value={repeat === "weekly" ? "Weekly" : "None"}
+                onChange={(event) => setRepeat(event.currentTarget.value === "Weekly" ? "weekly" : "")}
               />
             </WFormField>
           </>

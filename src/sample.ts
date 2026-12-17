@@ -4,6 +4,8 @@ export type BlockKind = "Class" | "Focus" | "Meeting" | "Break";
 
 export type BlockStatus = "done" | "skipped";
 
+export type BlockRepeat = "weekly";
+
 export type Block = {
   id: string;
   time: string;
@@ -12,7 +14,11 @@ export type Block = {
   space: string;
   kind: BlockKind;
   status?: BlockStatus;
+  repeat?: BlockRepeat;
+  seriesId?: string;
 };
+
+export const blockRepeats = ["None", "Weekly"] as const;
 
 export type Task = {
   id: string;

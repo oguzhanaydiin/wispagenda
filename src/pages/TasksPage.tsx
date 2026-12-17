@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { WButton, WCard, WInput } from "wispui";
 import { useDay } from "../day";
-import type { BlockKind, Task } from "../sample";
+import type { BlockKind, BlockRepeat, Task } from "../sample";
 import { MoveDialog, TimeDialog } from "../TimeDialog";
 
 export function TasksPage() {
@@ -11,7 +11,15 @@ export function TasksPage() {
   const [moving, setMoving] = useState<Task | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
-  function save(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
+  function save(value: {
+    title: string;
+    start: string;
+    end: string;
+    kind: BlockKind;
+    space: string;
+    date?: string;
+    repeat: BlockRepeat | "";
+  }) {
     if (editingTask) {
       if (updateTask(editingTask.id, { title: value.title, space: value.space, date: value.date ?? date })) {
         setEditingTask(null);
@@ -27,6 +35,7 @@ export function TasksPage() {
       kind: value.kind,
       taskId: scheduling.id,
       date: value.date ?? date,
+      repeat: value.repeat,
     });
     if (saved) setScheduling(null);
   }

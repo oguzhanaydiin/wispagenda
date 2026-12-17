@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { WBadge, WButton, WCard } from "wispui";
 import { useDay } from "../day";
 import { todayKey } from "../desk";
-import { kindColor, type Block, type BlockKind, type Task } from "../sample";
+import { kindColor, type Block, type BlockKind, type BlockRepeat, type Task } from "../sample";
 import { MoveDialog, TimeDialog } from "../TimeDialog";
 import { formatClock, toMinutes } from "../time";
 
@@ -37,7 +37,15 @@ export function TodayPage() {
   const when = isToday ? "today" : date > todayKey(now) ? "future" : "past";
   const summary = clockSummary(when, blocks, blocks.filter(isOpen).length, active, next);
 
-  function saveItem(value: { title: string; start: string; end: string; kind: BlockKind; space: string; date?: string }) {
+  function saveItem(value: {
+    title: string;
+    start: string;
+    end: string;
+    kind: BlockKind;
+    space: string;
+    date?: string;
+    repeat: BlockRepeat | "";
+  }) {
     const day = value.date ?? date;
     if (editingTask) {
       if (updateTask(editingTask.id, { title: value.title, space: value.space, date: day })) setEditingTask(null);
@@ -56,12 +64,23 @@ export function TodayPage() {
         kind: value.kind,
         taskId: scheduling.id,
         date: day,
+        repeat: value.repeat,
       });
       if (saved) setScheduling(null);
       return;
     }
     if (value.start.slice(0, 5)) {
-      if (schedule({ title: value.title, start: value.start, end: value.end, kind: value.kind, space: value.space, date: day })) {
+      if (
+        schedule({
+          title: value.title,
+          start: value.start,
+          end: value.end,
+          kind: value.kind,
+          space: value.space,
+          date: day,
+          repeat: value.repeat,
+        })
+      ) {
         setAddOpen(false);
       }
       return;
@@ -181,7 +200,9 @@ export function TodayPage() {
           editingTask
             ? "Change the title or space. It stays loose until you schedule it."
             : editing
-              ? "Change this block, send it to another day, or take it off the clock."
+              ? editing.repeat === "weekly"
+                ? "Weekly block. Saving with Weekly updates this day and future ones."
+                : "Change this block, send it to another day, or take it off the clock."
               : scheduling
                 ? scheduling.title
                 : "A start and end put it on the clock. Leave both empty and it stays loose."
@@ -191,6 +212,7 @@ export function TodayPage() {
         initialEnd={editing?.end ?? ""}
         initialKind={editing?.kind ?? "Focus"}
         initialSpace={editing?.space ?? editingTask?.space ?? scheduling?.space ?? ""}
+        initialRepeat={editing?.repeat ?? ""}
         initialDate={date}
         titleEditable={scheduling === null}
         timeRequired={scheduling !== null || editing !== null}
@@ -299,7 +321,11 @@ function DayGrid({
         const current = showNow && open && nowMinutes >= start && nowMinutes < end;
         const quiet = !open || (showNow && end <= nowMinutes);
         const roomy = height >= 48;
-        const detail = [block.space, block.status === "done" ? "Done" : block.status === "skipped" ? "Skipped" : ""]
+        const detail = [
+          block.space,
+          block.repeat === "weekly" ? "Weekly" : "",
+          block.status === "done" ? "Done" : block.status === "skipped" ? "Skipped" : "",
+        ]
           .filter(Boolean)
           .join(" · ");
         return (

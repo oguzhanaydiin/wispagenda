@@ -477,6 +477,7 @@ function DeskForDay({
             end: value.end,
             kind: value.kind,
             space: value.space,
+            repeat: value.repeat,
           });
           if (saved) setClockNote(null);
         }}

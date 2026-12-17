@@ -1,6 +1,6 @@
 # Wispagenda
 
-Personal workday agenda on this device. Plan the clock, keep loose tasks, and park notes on the desk. Everything stays local — no account, no sync.
+Personal workday agenda on this device. Plan the clock, keep loose tasks, and park notes on the desk. Everything stays local — no account. Move days to another device with a backup (file or clipboard) from Settings.
 
 ## Run
 

@@ -31,6 +31,17 @@ export function downloadBackup() {
   URL.revokeObjectURL(url);
 }
 
+export async function copyBackup() {
+  const backup = buildBackup();
+  await navigator.clipboard.writeText(JSON.stringify(backup, null, 2));
+}
+
+export async function readClipboardBackup() {
+  const raw = await navigator.clipboard.readText();
+  if (!raw.trim()) throw new Error("The clipboard is empty.");
+  return raw;
+}
+
 export function parseBackup(raw: string): BackupFile {
   const data = JSON.parse(raw) as BackupFile;
   if (!data || data.app !== "wispagenda" || data.version !== 1) {

@@ -12,6 +12,7 @@ import {
   shiftKey,
   type SavedDay,
 } from "./days";
+import { fireDueReminders, remindersEnabled } from "./notify";
 import { looseTasks, todayBlocks, type Block, type BlockKind, type BlockRepeat, type BlockStatus, type Task } from "./sample";
 import { rangeFrom, toMinutes, useMinuteClock } from "./time";
 
@@ -93,6 +94,16 @@ export function DayProvider({ children }: { children: ReactNode }) {
       }
     }, 200);
     return () => window.clearTimeout(timer);
+  }, [days]);
+
+  useEffect(() => {
+    const tick = () => {
+      if (!remindersEnabled()) return;
+      fireDueReminders(days, todayKey(new Date()), new Date());
+    };
+    tick();
+    const timer = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(timer);
   }, [days]);
 
   function change(recipe: (day: SavedDay) => SavedDay) {

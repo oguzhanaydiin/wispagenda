@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { WButton, WCard, WModal } from "wispui";
+import { WButton, WCard, WModal, WSwitch } from "wispui";
 import { copyBackup, downloadBackup, readClipboardBackup } from "../backup";
 import { useDay } from "../day";
+import { askReminderPermission, remindersEnabled, setRemindersEnabled } from "../notify";
 
 const appVersion = "1.0.0";
 
@@ -9,6 +10,7 @@ export function SettingsPage() {
   const { wipeAll, importBackup } = useDay();
   const fileRef = useRef<HTMLInputElement>(null);
   const [wipeOpen, setWipeOpen] = useState(false);
+  const [reminders, setReminders] = useState(() => remindersEnabled());
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -50,6 +52,26 @@ export function SettingsPage() {
       setNotice("");
       setError(cause instanceof Error ? cause.message : "Could not read a backup from the clipboard.");
     }
+  }
+
+  async function onReminders(on: boolean) {
+    if (!on) {
+      setRemindersEnabled(false);
+      setReminders(false);
+      flash("Reminders are off.");
+      return;
+    }
+    const allowed = await askReminderPermission();
+    if (!allowed) {
+      setRemindersEnabled(false);
+      setReminders(false);
+      setNotice("");
+      setError("This window needs notification permission to remind you.");
+      return;
+    }
+    setRemindersEnabled(true);
+    setReminders(true);
+    flash("Open blocks ping once when they start.");
   }
 
   return (
@@ -110,6 +132,17 @@ export function SettingsPage() {
         </div>
         {notice ? <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">{notice}</p> : null}
         {error ? <p className="mt-3 text-sm text-error-600 dark:text-error-400">{error}</p> : null}
+      </WCard>
+
+      <WCard title="Reminders" description="Ping once when an open block starts. Off until you turn it on.">
+        <WSwitch
+          checked={reminders}
+          onChange={(event) => {
+            void onReminders(event.currentTarget.checked);
+          }}
+        >
+          Remind me when a block starts
+        </WSwitch>
       </WCard>
 
       <WCard title="This device" description="Clear the days and the desk stored here.">

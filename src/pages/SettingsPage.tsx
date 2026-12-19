@@ -3,6 +3,7 @@ import { WButton, WCard, WModal, WSwitch } from "wispui";
 import { copyBackup, downloadBackup, readClipboardBackup } from "../backup";
 import { useDay } from "../day";
 import { askReminderPermission, remindersEnabled, setRemindersEnabled } from "../notify";
+import { replayTour } from "../tour";
 
 const appVersion = "1.0.0";
 
@@ -91,6 +92,11 @@ export function SettingsPage() {
             <dd className="font-medium">This browser or window only</dd>
           </div>
         </dl>
+        <div className="mt-4">
+          <WButton variant="subtle" color="neutral" onClick={() => replayTour()}>
+            Show the tour again
+          </WButton>
+        </div>
       </WCard>
 
       <WCard

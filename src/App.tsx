@@ -9,6 +9,7 @@ import { TasksPage } from "./pages/TasksPage";
 import { TodayPage } from "./pages/TodayPage";
 import { WeekPage } from "./pages/WeekPage";
 import { AppShell } from "./shell/AppShell";
+import { Tour } from "./FirstTour";
 
 const pages = {
   "/": { title: "Today", description: "What is on the clock, and what is still loose.", page: TodayPage },
@@ -30,6 +31,7 @@ function App() {
   return (
     <AppShell title={current.title} description={current.description}>
       <Page />
+      <Tour />
     </AppShell>
   );
 }

@@ -10,6 +10,7 @@ import {
   sameWeekdayKeys,
   saveDays,
   shiftKey,
+  weeklyLimit,
   type SavedDay,
 } from "./days";
 import { fireDueReminders, remindersEnabled } from "./notify";
@@ -81,9 +82,17 @@ export function DayProvider({ children }: { children: ReactNode }) {
   const now = useMinuteClock();
   const today = todayKey(now);
   const [date, setDate] = useState(() => todayKey());
-  const [days, setDays] = useState(() => seedToday(loadDays(), todayKey()));
+  const [days, setDays] = useState(() => {
+    const today = todayKey();
+    return extendWeeklySeries(seedToday(loadDays(), today), today);
+  });
   const [dataRevision, setDataRevision] = useState(0);
   const current = days[date] ?? emptyDay();
+  const weeklyAnchor = date > today ? date : today;
+
+  useEffect(() => {
+    setDays((all) => extendWeeklySeries(all, weeklyAnchor));
+  }, [weeklyAnchor]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -243,7 +252,7 @@ export function DayProvider({ children }: { children: ReactNode }) {
           const there = next[target] ?? emptyDay();
           next = { ...next, [target]: withBlock(there, block) };
         }
-        return next;
+        return weekly ? extendWeeklySeries(next, target > today ? target : today) : next;
       });
       return true;
     },
@@ -266,7 +275,10 @@ export function DayProvider({ children }: { children: ReactNode }) {
 
         // Same-day edit of an existing weekly series: update this day and future.
         if (weekly && existing.seriesId && target === date) {
-          return patchWeeklyFuture(all, target, existing.seriesId, patch);
+          return extendWeeklySeries(
+            patchWeeklyFuture(all, target, existing.seriesId, patch),
+            target > today ? target : today,
+          );
         }
 
         // Turning weekly on (or moving while weekly): drop this occurrence, plant a fresh series.
@@ -275,7 +287,10 @@ export function DayProvider({ children }: { children: ReactNode }) {
             ...all,
             [date]: { ...from, blocks: from.blocks.filter((item) => item.id !== id) },
           };
-          return plantWeekly(cleared, target, { ...patch, repeat: "weekly", seriesId }, seriesId);
+          return extendWeeklySeries(
+            plantWeekly(cleared, target, { ...patch, repeat: "weekly", seriesId }, seriesId),
+            target > today ? target : today,
+          );
         }
 
         // One-off edit (also detaches from a series).
@@ -318,7 +333,7 @@ export function DayProvider({ children }: { children: ReactNode }) {
     },
     importBackup(raw) {
       const backup: BackupFile = parseBackup(raw);
-      const next = applyBackup(backup);
+      const next = extendWeeklySeries(applyBackup(backup), todayKey());
       setDays(next);
       setDate(todayKey());
       setDataRevision((value) => value + 1);
@@ -394,4 +409,42 @@ function patchWeeklyFuture(
     };
   }
   return plantWeekly(next, fromDay, { ...patch, repeat: "weekly", seriesId }, seriesId);
+}
+
+function extendWeeklySeries(days: Record<string, SavedDay>, anchor: string) {
+  const limit = weeklyLimit(anchor);
+  const latest = new Map<string, { key: string; block: Block }>();
+  for (const [key, day] of Object.entries(days)) {
+    for (const block of day.blocks) {
+      if (block.repeat !== "weekly" || !block.seriesId) continue;
+      const current = latest.get(block.seriesId);
+      if (!current || key > current.key) latest.set(block.seriesId, { key, block });
+    }
+  }
+
+  let next = days;
+  for (const { key: last, block } of latest.values()) {
+    const seriesId = block.seriesId;
+    if (!seriesId) continue;
+    let cursor = shiftKey(last, 7);
+    while (cursor <= limit) {
+      if (next === days) next = { ...days };
+      const day = next[cursor] ?? emptyDay();
+      if (!day.blocks.some((item) => item.seriesId === seriesId)) {
+        const planted: Block = {
+          id: crypto.randomUUID(),
+          time: block.time,
+          end: block.end,
+          title: block.title,
+          space: block.space,
+          kind: block.kind,
+          repeat: "weekly",
+          seriesId,
+        };
+        next = { ...next, [cursor]: withBlock(day, planted) };
+      }
+      cursor = shiftKey(cursor, 7);
+    }
+  }
+  return next;
 }

@@ -165,7 +165,7 @@ export function TimeDialog({
             </WFormField>
             <WFormField
               label="Repeat"
-              hint={repeat === "weekly" ? "Same weekday for the next weeks. Edits update this day and future." : undefined}
+              hint={repeat === "weekly" ? "Same weekday, and it keeps going as later weeks come into view. Edits update this day and future." : undefined}
             >
               <WSelect
                 aria-label="Repeat"

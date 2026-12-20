@@ -219,9 +219,10 @@ export function TodayPage() {
         showSchedule={editingTask === null}
         submitLabel={editing || editingTask ? "Save" : scheduling ? "Schedule" : "Add"}
         submitIcon={editing || editingTask ? "check" : "plus"}
+        weeklyDelete={editing?.repeat === "weekly"}
         onDelete={
           editing
-            ? () => removeBlock(editing.id)
+            ? (scope) => removeBlock(editing.id, scope)
             : editingTask
               ? () => removeTask(editingTask.id)
               : undefined

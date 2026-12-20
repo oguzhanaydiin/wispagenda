@@ -58,6 +58,11 @@ export function sameWeekdayKeys(start: string, count = weeklyHorizon) {
   return Array.from({ length: count }, (_, index) => shiftKey(start, index * 7));
 }
 
+/** Last day a weekly series should already cover from this anchor. */
+export function weeklyLimit(anchor: string) {
+  return shiftKey(anchor, (weeklyHorizon - 1) * 7);
+}
+
 export function formatDay(key: string) {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, {

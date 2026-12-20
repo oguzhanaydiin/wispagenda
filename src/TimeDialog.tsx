@@ -22,6 +22,7 @@ export function TimeDialog({
   onOpenChange,
   onSubmit,
   onDelete,
+  weeklyDelete = false,
 }: {
   open: boolean;
   title: string;
@@ -48,7 +49,8 @@ export function TimeDialog({
     date?: string;
     repeat: BlockRepeat | "";
   }) => void;
-  onDelete?: () => void;
+  onDelete?: (scope?: "this" | "future") => void;
+  weeklyDelete?: boolean;
 }) {
   const { spaces } = useDay();
   const spaceListId = useId();
@@ -59,8 +61,10 @@ export function TimeDialog({
   const [space, setSpace] = useState(initialSpace);
   const [repeat, setRepeat] = useState<BlockRepeat | "">(initialRepeat);
   const [day, setDay] = useState(initialDate ?? "");
+  const [askingWeekly, setAskingWeekly] = useState(false);
 
   useEffect(() => {
+    setAskingWeekly(false);
     if (!open) return;
     setItemTitle(initialTitle);
     setStart(initialStart);
@@ -89,37 +93,78 @@ export function TimeDialog({
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      title={title}
-      description={description}
+      title={askingWeekly ? "Delete weekly block?" : title}
+      description={
+        askingWeekly ? "Take this day off the clock, or this day and every later one." : description
+      }
       close={
         <WButton color="neutral" variant="subtle" size="sm" icon="x" aria-label="Close" onClick={() => onOpenChange(false)} />
       }
-      footer={({ close }) => (
-        <>
-          {onDelete ? (
+      footer={({ close }) =>
+        askingWeekly ? (
+          <>
             <WButton
               color="error"
               variant="subtle"
-              icon="trash"
               onClick={() => {
-                onDelete();
+                onDelete?.("this");
                 close();
               }}
             >
-              Delete
+              This day
             </WButton>
-          ) : null}
-          <div className={onDelete ? "ml-auto flex gap-2" : "contents"}>
-            <WButton color="neutral" variant="subtle" onClick={close}>
-              Cancel
+            <WButton
+              color="error"
+              variant="subtle"
+              onClick={() => {
+                onDelete?.("future");
+                close();
+              }}
+            >
+              This and future
             </WButton>
-            <WButton type="submit" form="time-form" icon={submitIcon}>
-              {submitLabel}
-            </WButton>
-          </div>
-        </>
-      )}
+            <div className="ml-auto">
+              <WButton color="neutral" variant="subtle" onClick={() => setAskingWeekly(false)}>
+                Cancel
+              </WButton>
+            </div>
+          </>
+        ) : (
+          <>
+            {onDelete ? (
+              <WButton
+                color="error"
+                variant="subtle"
+                icon="trash"
+                onClick={() => {
+                  if (weeklyDelete) {
+                    setAskingWeekly(true);
+                    return;
+                  }
+                  onDelete();
+                  close();
+                }}
+              >
+                Delete
+              </WButton>
+            ) : null}
+            <div className={onDelete ? "ml-auto flex gap-2" : "contents"}>
+              <WButton color="neutral" variant="subtle" onClick={close}>
+                Cancel
+              </WButton>
+              <WButton type="submit" form="time-form" icon={submitIcon}>
+                {submitLabel}
+              </WButton>
+            </div>
+          </>
+        )
+      }
     >
+      {askingWeekly ? (
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          This day leaves the rest of the series. This and future stops it from here on.
+        </p>
+      ) : (
       <form id="time-form" className="space-y-4" onSubmit={submit}>
         {initialDate !== undefined ? (
           <WFormField label="Day">
@@ -191,6 +236,7 @@ export function TimeDialog({
           </datalist>
         </WFormField>
       </form>
+      )}
     </WModal>
   );
 }

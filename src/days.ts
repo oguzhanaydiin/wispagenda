@@ -3,12 +3,36 @@ import type { Block, Task } from "./sample";
 export type SavedDay = {
   blocks: Block[];
   tasks: Task[];
+  skipped?: string[];
+  ended?: string[];
 };
 
 const storageKey = "wispagenda-days";
 
 export function emptyDay(): SavedDay {
   return { blocks: [], tasks: [] };
+}
+
+export function readSavedDay(day: SavedDay | undefined): SavedDay | null {
+  if (!day || !Array.isArray(day.blocks) || !Array.isArray(day.tasks)) return null;
+  const next: SavedDay = { blocks: day.blocks, tasks: day.tasks };
+  const skipped = readIds(day.skipped);
+  const ended = readIds(day.ended);
+  if (skipped.length) next.skipped = skipped;
+  if (ended.length) next.ended = ended;
+  return next;
+}
+
+export function seriesEnded(days: Record<string, SavedDay>, seriesId: string, key: string) {
+  for (const [dayKey, day] of Object.entries(days)) {
+    if (dayKey <= key && day.ended?.includes(seriesId)) return true;
+  }
+  return false;
+}
+
+export function canPlantSeries(days: Record<string, SavedDay>, key: string, seriesId: string) {
+  if (seriesEnded(days, seriesId, key)) return false;
+  return !days[key]?.skipped?.includes(seriesId);
 }
 
 export function loadDays(): Record<string, SavedDay> {
@@ -18,8 +42,9 @@ export function loadDays(): Record<string, SavedDay> {
     const saved = JSON.parse(raw) as Record<string, SavedDay>;
     const days: Record<string, SavedDay> = {};
     for (const [key, day] of Object.entries(saved)) {
-      if (!day || !Array.isArray(day.blocks) || !Array.isArray(day.tasks)) continue;
-      days[key] = { blocks: day.blocks, tasks: day.tasks };
+      const savedDay = readSavedDay(day);
+      if (!savedDay) continue;
+      days[key] = savedDay;
     }
     return days;
   } catch {
@@ -166,6 +191,7 @@ export function renameSpace(days: Record<string, SavedDay>, from: string, to: st
   const next: Record<string, SavedDay> = {};
   for (const [dayKey, day] of Object.entries(days)) {
     next[dayKey] = {
+      ...day,
       blocks: day.blocks.map((block) =>
         block.space.trim().toLowerCase() === key ? { ...block, space: target } : block,
       ),
@@ -175,6 +201,11 @@ export function renameSpace(days: Record<string, SavedDay>, from: string, to: st
     };
   }
   return next;
+}
+
+function readIds(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === "string" && item.trim() !== ""))];
 }
 
 function rememberSpace(seen: Map<string, string>, space: string) {

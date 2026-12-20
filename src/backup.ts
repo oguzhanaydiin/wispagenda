@@ -1,4 +1,4 @@
-import { clearDays, loadDays, saveDays, type SavedDay } from "./days";
+import { clearDays, loadDays, readSavedDay, saveDays, type SavedDay } from "./days";
 import { clearDesk, loadAllDesks, saveAllDesks, type DayDesk } from "./desk";
 
 export type BackupFile = {
@@ -55,8 +55,9 @@ export function parseBackup(raw: string): BackupFile {
   }
   const days: Record<string, SavedDay> = {};
   for (const [key, day] of Object.entries(data.days)) {
-    if (!day || !Array.isArray(day.blocks) || !Array.isArray(day.tasks)) continue;
-    days[key] = { blocks: day.blocks, tasks: day.tasks };
+    const savedDay = readSavedDay(day);
+    if (!savedDay) continue;
+    days[key] = savedDay;
   }
   return { ...data, days, desk: data.desk };
 }

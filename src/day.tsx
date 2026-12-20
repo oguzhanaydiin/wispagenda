@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
 import {
+  canPlantSeries,
   emptyDay,
   isDayKey,
   knownSpaces,
@@ -57,7 +58,7 @@ type DayValue = {
   moveTask: (id: string, date: string) => boolean;
   schedule: (input: ScheduleInput) => boolean;
   updateBlock: (id: string, input: BlockInput) => boolean;
-  removeBlock: (id: string) => void;
+  removeBlock: (id: string, scope?: "this" | "future") => void;
   spaces: string[];
   replaceSpace: (from: string, to: string) => boolean;
   dataRevision: number;
@@ -307,8 +308,18 @@ export function DayProvider({ children }: { children: ReactNode }) {
       });
       return true;
     },
-    removeBlock(id) {
-      change((day) => ({ ...day, blocks: day.blocks.filter((item) => item.id !== id) }));
+    removeBlock(id, scope = "this") {
+      const day = days[date] ?? emptyDay();
+      const block = day.blocks.find((item) => item.id === id);
+      if (!block) return;
+      if (block.repeat === "weekly" && block.seriesId) {
+        const seriesId = block.seriesId;
+        setDays((all) =>
+          scope === "future" ? endWeeklyFrom(all, date, seriesId) : skipWeeklyOn(all, date, seriesId, id),
+        );
+        return;
+      }
+      change((current) => ({ ...current, blocks: current.blocks.filter((item) => item.id !== id) }));
     },
     replaceSpace(from, to) {
       const next = renameSpace(days, from, to);
@@ -371,6 +382,11 @@ function plantWeekly(
   let next = { ...days };
   for (const key of sameWeekdayKeys(start)) {
     const day = next[key] ?? emptyDay();
+    const cleaned = { ...day, blocks: day.blocks.filter((item) => item.seriesId !== seriesId) };
+    if (!canPlantSeries(next, key, seriesId)) {
+      next = { ...next, [key]: cleaned };
+      continue;
+    }
     const block: Block = {
       id: crypto.randomUUID(),
       time: template.time,
@@ -381,7 +397,6 @@ function plantWeekly(
       repeat: "weekly",
       seriesId,
     };
-    const cleaned = { ...day, blocks: day.blocks.filter((item) => item.seriesId !== seriesId) };
     next = { ...next, [key]: withBlock(cleaned, block) };
   }
   return next;
@@ -430,7 +445,7 @@ function extendWeeklySeries(days: Record<string, SavedDay>, anchor: string) {
     while (cursor <= limit) {
       if (next === days) next = { ...days };
       const day = next[cursor] ?? emptyDay();
-      if (!day.blocks.some((item) => item.seriesId === seriesId)) {
+      if (canPlantSeries(next, cursor, seriesId) && !day.blocks.some((item) => item.seriesId === seriesId)) {
         const planted: Block = {
           id: crypto.randomUUID(),
           time: block.time,
@@ -445,6 +460,34 @@ function extendWeeklySeries(days: Record<string, SavedDay>, anchor: string) {
       }
       cursor = shiftKey(cursor, 7);
     }
+  }
+  return next;
+}
+
+function skipWeeklyOn(days: Record<string, SavedDay>, key: string, seriesId: string, id: string) {
+  const day = days[key] ?? emptyDay();
+  const skipped = [...new Set([...(day.skipped ?? []), seriesId])];
+  return {
+    ...days,
+    [key]: {
+      ...day,
+      skipped,
+      blocks: day.blocks.filter((item) => item.id !== id),
+    },
+  };
+}
+
+function endWeeklyFrom(days: Record<string, SavedDay>, fromDay: string, seriesId: string) {
+  const next: Record<string, SavedDay> = { ...days };
+  for (const [key, day] of Object.entries(days)) {
+    if (key < fromDay) continue;
+    const blocks = day.blocks.filter((item) => item.seriesId !== seriesId);
+    const ended = key === fromDay ? [...new Set([...(day.ended ?? []), seriesId])] : day.ended;
+    next[key] = ended ? { ...day, blocks, ended } : { ...day, blocks };
+  }
+  const here = next[fromDay] ?? emptyDay();
+  if (!here.ended?.includes(seriesId)) {
+    next[fromDay] = { ...here, ended: [...(here.ended ?? []), seriesId] };
   }
   return next;
 }

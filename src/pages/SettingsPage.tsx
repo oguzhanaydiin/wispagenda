@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { WButton, WCard, WModal, WSwitch } from "wispui";
-import { copyBackup, downloadBackup, readClipboardBackup } from "../backup";
+import { copyBackup, downloadBackup, parseBackup, readClipboardBackup } from "../backup";
 import { useDay } from "../day";
 import { askReminderPermission, remindersEnabled, setRemindersEnabled } from "../notify";
 import { replayTour } from "../tour";
@@ -11,6 +11,7 @@ export function SettingsPage() {
   const { wipeAll, importBackup } = useDay();
   const fileRef = useRef<HTMLInputElement>(null);
   const [wipeOpen, setWipeOpen] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<{ raw: string; source: "file" | "clipboard" } | null>(null);
   const [reminders, setReminders] = useState(() => remindersEnabled());
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -20,12 +21,34 @@ export function SettingsPage() {
     setNotice(message);
   }
 
+  function askRestore(raw: string, source: "file" | "clipboard") {
+    parseBackup(raw);
+    setError("");
+    setNotice("");
+    setPendingRestore({ raw, source });
+  }
+
+  function confirmRestore() {
+    if (!pendingRestore) return;
+    try {
+      importBackup(pendingRestore.raw);
+      flash(
+        pendingRestore.source === "clipboard"
+          ? "Backup restored from the clipboard."
+          : "Backup restored on this device.",
+      );
+    } catch (cause) {
+      setNotice("");
+      setError(cause instanceof Error ? cause.message : "Could not restore that backup.");
+    } finally {
+      setPendingRestore(null);
+    }
+  }
+
   async function onImport(file: File | undefined) {
     if (!file) return;
     try {
-      const raw = await file.text();
-      importBackup(raw);
-      flash("Backup restored on this device.");
+      askRestore(await file.text(), "file");
     } catch (cause) {
       setNotice("");
       setError(cause instanceof Error ? cause.message : "Could not read that backup.");
@@ -47,8 +70,7 @@ export function SettingsPage() {
   async function onPaste() {
     try {
       const raw = await readClipboardBackup();
-      importBackup(raw);
-      flash("Backup restored from the clipboard.");
+      askRestore(raw, "clipboard");
     } catch (cause) {
       setNotice("");
       setError(cause instanceof Error ? cause.message : "Could not read a backup from the clipboard.");
@@ -156,6 +178,43 @@ export function SettingsPage() {
           Wipe this device
         </WButton>
       </WCard>
+
+      <WModal
+        open={pendingRestore !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRestore(null);
+        }}
+        size="sm"
+        title="Restore this backup?"
+        description="Days and desks on this device are replaced by the backup. Export or copy first if you still need what is here."
+        close={
+          <WButton
+            color="neutral"
+            variant="subtle"
+            size="sm"
+            icon="x"
+            aria-label="Close"
+            onClick={() => setPendingRestore(null)}
+          />
+        }
+        footer={({ close }) => (
+          <>
+            <WButton color="neutral" variant="subtle" onClick={close}>
+              Cancel
+            </WButton>
+            <WButton
+              color="error"
+              variant="subtle"
+              onClick={() => {
+                confirmRestore();
+                close();
+              }}
+            >
+              Restore
+            </WButton>
+          </>
+        )}
+      />
 
       <WModal
         open={wipeOpen}

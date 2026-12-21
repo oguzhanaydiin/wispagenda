@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { applyBackup, parseBackup, wipeDevice, type BackupFile } from "./backup";
 import { todayKey } from "./desk";
 import {
@@ -90,6 +90,14 @@ export function DayProvider({ children }: { children: ReactNode }) {
   const [dataRevision, setDataRevision] = useState(0);
   const current = days[date] ?? emptyDay();
   const weeklyAnchor = date > today ? date : today;
+  const seenToday = useRef(today);
+
+  useEffect(() => {
+    const previous = seenToday.current;
+    seenToday.current = today;
+    if (previous === today) return;
+    setDate((current) => (current === previous ? today : current));
+  }, [today]);
 
   useEffect(() => {
     setDays((all) => extendWeeklySeries(all, weeklyAnchor));

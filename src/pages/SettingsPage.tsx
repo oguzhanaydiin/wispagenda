@@ -94,7 +94,7 @@ export function SettingsPage() {
     }
     setRemindersEnabled(true);
     setReminders(true);
-    flash("Open blocks ping once when they start.");
+    flash("While this window is open, open blocks ping once when they start. A closed app stays quiet.");
   }
 
   return (
@@ -162,7 +162,10 @@ export function SettingsPage() {
         {error ? <p className="mt-3 text-sm text-error-600 dark:text-error-400">{error}</p> : null}
       </WCard>
 
-      <WCard title="Reminders" description="Ping once when an open block starts. Off until you turn it on.">
+      <WCard
+        title="Reminders"
+        description="While this window is open, ping once when an open block starts. A closed app stays quiet. Off until you turn it on."
+      >
         <WSwitch
           checked={reminders}
           onChange={(event) => {

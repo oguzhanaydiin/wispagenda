@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { WButton, WCard, WInput } from "wispui";
 import { useDay } from "../day";
 import type { BlockKind, BlockRepeat, Task } from "../sample";
 import { MoveDialog, TimeDialog } from "../TimeDialog";
 
 export function TasksPage() {
-  const { tasks, date, addTask, updateTask, removeTask, setTaskStatus, moveTask, schedule } = useDay();
+  const { tasks, date, spaces, addTask, updateTask, removeTask, setTaskStatus, moveTask, schedule } = useDay();
+  const spaceListId = useId();
   const [title, setTitle] = useState("");
+  const [space, setSpace] = useState("");
   const [scheduling, setScheduling] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
@@ -43,11 +45,12 @@ export function TasksPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <form
-        className="flex items-center gap-2"
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
         onSubmit={(event) => {
           event.preventDefault();
-          addTask(title);
+          addTask(title, space.trim());
           setTitle("");
+          setSpace("");
         }}
       >
         <div className="min-w-0 flex-1">
@@ -57,6 +60,20 @@ export function TasksPage() {
             value={title}
             onChange={(event) => setTitle(event.currentTarget.value)}
           />
+        </div>
+        <div className="min-w-0 sm:w-48">
+          <WInput
+            list={spaceListId}
+            aria-label="Space"
+            placeholder="Optional space"
+            value={space}
+            onChange={(event) => setSpace(event.currentTarget.value)}
+          />
+          <datalist id={spaceListId}>
+            {spaces.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </div>
         <WButton type="submit" icon="plus" disabled={!title.trim()}>
           Add

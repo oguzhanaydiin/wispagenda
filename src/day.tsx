@@ -117,7 +117,7 @@ export function DayProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const tick = () => {
       if (!remindersEnabled()) return;
-      fireDueReminders(days, todayKey(new Date()), new Date());
+      void fireDueReminders(days, todayKey(new Date()), new Date());
     };
     tick();
     const timer = window.setInterval(tick, 15_000);

@@ -1,3 +1,9 @@
+import { isTauri } from "@tauri-apps/api/core";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
 import { emptyDay, type SavedDay } from "./days";
 import { toMinutes } from "./time";
 
@@ -21,6 +27,10 @@ export function setRemindersEnabled(on: boolean) {
 }
 
 export async function askReminderPermission() {
+  if (isTauri()) {
+    if (await isPermissionGranted()) return true;
+    return (await requestPermission()) === "granted";
+  }
   if (typeof Notification === "undefined") return false;
   if (Notification.permission === "granted") return true;
   if (Notification.permission === "denied") return false;
@@ -28,9 +38,9 @@ export async function askReminderPermission() {
   return result === "granted";
 }
 
-export function fireDueReminders(days: Record<string, SavedDay>, today: string, now: Date) {
+export async function fireDueReminders(days: Record<string, SavedDay>, today: string, now: Date) {
   if (!remindersEnabled()) return;
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  if (!(await canNotify())) return;
 
   const minutes = now.getHours() * 60 + now.getMinutes();
   const sent = readSent(today);
@@ -45,13 +55,26 @@ export function fireDueReminders(days: Record<string, SavedDay>, today: string, 
     sent.add(block.id);
     const detail = [block.time + "–" + block.end, block.space].filter(Boolean).join(" · ");
     try {
-      new Notification(block.title, { body: detail, tag: `${today}-${block.id}` });
+      ping(block.title, detail, `${today}-${block.id}`);
     } catch {
       sent.delete(block.id);
     }
   }
 
   writeSent(today, sent);
+}
+
+async function canNotify() {
+  if (isTauri()) return isPermissionGranted();
+  return typeof Notification !== "undefined" && Notification.permission === "granted";
+}
+
+function ping(title: string, body: string, tag: string) {
+  if (isTauri()) {
+    sendNotification({ title, body });
+    return;
+  }
+  new Notification(title, { body, tag });
 }
 
 function readSent(today: string) {

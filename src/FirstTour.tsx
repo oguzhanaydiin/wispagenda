@@ -19,6 +19,31 @@ const steps = [
     path: "/desk",
   },
   {
+    title: "Week shows the days around you",
+    description: "Each day lists its clock and what is still loose. Open a day from there.",
+    path: "/week",
+  },
+  {
+    title: "Tasks keeps what is still loose",
+    description: "The open day lists loose work. Add one, give it a time, or send it on.",
+    path: "/tasks",
+  },
+  {
+    title: "Spaces groups the week",
+    description: "The open week is gathered by space. Rename or merge a name from here.",
+    path: "/spaces",
+  },
+  {
+    title: "Search finds a title or space",
+    description: "Look across the days stored here. A match opens that day.",
+    path: "/search",
+  },
+  {
+    title: "Review reads how the day went",
+    description: "Done, skipped, unmarked, and what is still ahead sit on the open day.",
+    path: "/review",
+  },
+  {
     title: "Everything stays on this device",
     description: "Settings keeps a backup, and can copy it to another device. No account.",
     path: "/settings",

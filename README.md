@@ -10,7 +10,7 @@ Focus shows the block you are in now: time left, plus Done and Skip. Desk keeps 
 
 A block can repeat weekly on the same weekday and keeps going as later weeks come into view. Edits update this day and future. Deleting a weekly block asks for this day, or this day and future.
 
-The first open shows a short tour of Today, Focus, Desk, and Settings. Settings can replay it. Reminders ping once when an open block starts, while this window is open. A closed app stays quiet. Theme follows the system, or stays light or dark. If today is open when midnight passes, the day follows.
+The first open shows a short tour of Today, Focus, Desk, Week, Tasks, Spaces, Search, Review, and Settings. Settings can replay it. Reminders ping once when an open block starts, while this window is open. A closed app stays quiet. Theme follows the system, or stays light or dark. If today is open when midnight passes, the day follows.
 
 ## Run
 

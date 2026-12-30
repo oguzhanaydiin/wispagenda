@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from "react";
 import { WBadge, WCard, WInput } from "wispui";
 import { useDay } from "../day";
 import { formatDay, searchDays, type SearchHit } from "../days";
+import { setLand } from "../land";
 import { kindColor } from "../sample";
 
 export function SearchPage() {
@@ -10,8 +11,9 @@ export function SearchPage() {
   const deferred = useDeferredValue(query.trim());
   const hits = searchDays(days, deferred);
 
-  function openDay(key: string) {
-    selectDate(key);
+  function openHit(hit: SearchHit) {
+    setLand({ kind: hit.kind, id: hit.id });
+    selectDate(hit.day);
     window.history.pushState({}, "", "/");
     window.dispatchEvent(new PopStateEvent("popstate"));
   }
@@ -30,7 +32,7 @@ export function SearchPage() {
       {!deferred ? (
         <WCard title="Search" description="Find work by title or space on this device.">
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Results cover every day stored here. Open one to jump to that day.
+            Results cover every day stored here. Open one to land on that work.
           </p>
         </WCard>
       ) : hits.length === 0 ? (
@@ -49,7 +51,7 @@ export function SearchPage() {
                 <button
                   type="button"
                   className="flex w-full items-center gap-3 px-4 py-3 text-left"
-                  onClick={() => openDay(hit.day)}
+                  onClick={() => openHit(hit)}
                 >
                   <div className="w-28 shrink-0 text-sm text-neutral-500 dark:text-neutral-400">{formatDay(hit.day)}</div>
                   <div className="min-w-0 flex-1">

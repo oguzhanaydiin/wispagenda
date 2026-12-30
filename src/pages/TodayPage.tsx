@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { WBadge, WButton, WCard } from "wispui";
 import { useDay } from "../day";
 import { todayKey } from "../desk";
+import { landId, takeLand, type LandTarget } from "../land";
 import { kindColor, type Block, type BlockKind, type BlockRepeat, type Task } from "../sample";
 import { MoveDialog, TimeDialog } from "../TimeDialog";
 import { formatClock, toMinutes } from "../time";
@@ -28,6 +29,7 @@ export function TodayPage() {
   const [moving, setMoving] = useState<Task | null>(null);
   const [editing, setEditing] = useState<Block | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [land] = useState<LandTarget | null>(() => takeLand());
   const label = formatClock(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const isOpen = (block: Block) => block.status !== "done" && block.status !== "skipped";
@@ -36,6 +38,14 @@ export function TodayPage() {
   const next = isToday ? blocks.find((block) => isOpen(block) && toMinutes(block.time) > nowMinutes) : undefined;
   const when = isToday ? "today" : date > todayKey(now) ? "future" : "past";
   const summary = clockSummary(when, blocks, blocks.filter(isOpen).length, active, next);
+
+  useEffect(() => {
+    if (!land) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(landId(land))?.scrollIntoView({ block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [land, date, blocks, tasks]);
 
   function saveItem(value: {
     title: string;
@@ -141,6 +151,7 @@ export function TodayPage() {
             onSkip={(id) => setStatus(id, "skipped")}
             onEdit={openEdit}
             showNow={isToday}
+            landId={land?.kind === "block" ? land.id : undefined}
           />
         </WCard>
 
@@ -150,7 +161,11 @@ export function TodayPage() {
           ) : (
             <ul>
               {orderedTasks(tasks).map((task) => (
-                <li key={task.id} className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3 last:border-b-0 dark:border-neutral-800">
+                <li
+                  key={task.id}
+                  id={landId({ kind: "task", id: task.id })}
+                  className={`flex items-center gap-3 border-b border-neutral-200 px-4 py-3 last:border-b-0 dark:border-neutral-800 ${land?.kind === "task" && land.id === task.id ? "bg-primary-500/10 ring-1 ring-inset ring-primary-500" : ""}`}
+                >
                   <button type="button" className="min-w-0 flex-1 text-left" aria-label={`Edit ${task.title}`} onClick={() => openEditTask(task)}>
                     <div className={`truncate text-sm ${task.status === "done" ? "text-neutral-400" : "font-medium"}`}>{task.title}</div>
                     {task.space ? (
@@ -271,6 +286,7 @@ function DayGrid({
   onSkip,
   onEdit,
   showNow,
+  landId: landed,
 }: {
   blocks: Block[];
   nowMinutes: number;
@@ -279,6 +295,7 @@ function DayGrid({
   onSkip: (id: string) => void;
   onEdit: (block: Block) => void;
   showNow: boolean;
+  landId?: string;
 }) {
   const nowRef = useRef<HTMLDivElement>(null);
   const placed = placeBlocks(blocks);
@@ -290,8 +307,9 @@ function DayGrid({
   const nowTop = edge === "top" ? 14 : edge === "bottom" ? y(end) + 22 : y(nowMinutes);
 
   useEffect(() => {
+    if (landed) return;
     nowRef.current?.scrollIntoView({ block: "center" });
-  }, []);
+  }, [landed]);
 
   return (
     <div className="relative" style={{ height: y(end) + (edge === "bottom" ? EDGE : 12) }}>
@@ -332,7 +350,8 @@ function DayGrid({
         return (
           <div
             key={block.id}
-            className={`absolute overflow-hidden rounded-md border ${kindBlock[block.kind]} ${quiet ? "opacity-45" : ""} ${current ? "ring-1 ring-primary-500" : ""}`}
+            id={`block-${block.id}`}
+            className={`absolute overflow-hidden rounded-md border ${kindBlock[block.kind]} ${quiet ? "opacity-45" : ""} ${landed === block.id ? "ring-2 ring-primary-500" : current ? "ring-1 ring-primary-500" : ""}`}
             style={{
               top: y(start) + 1,
               height,

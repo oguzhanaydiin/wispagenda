@@ -35,7 +35,7 @@ const steps = [
   },
   {
     title: "Search finds a title or space",
-    description: "Look across the days stored here. A match opens that day.",
+    description: "Look across the days stored here. A match lands on that work.",
     path: "/search",
   },
   {

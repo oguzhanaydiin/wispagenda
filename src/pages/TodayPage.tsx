@@ -4,7 +4,7 @@ import { useDay } from "../day";
 import { todayKey } from "../desk";
 import { landId, takeLand, type LandTarget } from "../land";
 import { kindColor, type Block, type BlockKind, type BlockRepeat, type Task } from "../sample";
-import { MoveDialog, TimeDialog } from "../TimeDialog";
+import { ConfirmDelete, MoveDialog, TimeDialog } from "../TimeDialog";
 import { formatClock, toMinutes } from "../time";
 
 export function TodayPage() {
@@ -29,6 +29,7 @@ export function TodayPage() {
   const [moving, setMoving] = useState<Task | null>(null);
   const [editing, setEditing] = useState<Block | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [removingTask, setRemovingTask] = useState<Task | null>(null);
   const [land] = useState<LandTarget | null>(() => takeLand());
   const label = formatClock(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -192,7 +193,7 @@ export function TodayPage() {
                     color="error"
                     icon="trash"
                     aria-label={`Remove ${task.title}`}
-                    onClick={() => removeTask(task.id)}
+                    onClick={() => setRemovingTask(task)}
                   />
                 </li>
               ))}
@@ -250,6 +251,19 @@ export function TodayPage() {
           setEditingTask(null);
         }}
         onSubmit={saveItem}
+      />
+      <ConfirmDelete
+        open={removingTask !== null}
+        title="Delete this task?"
+        description={removingTask ? `${removingTask.title} leaves the loose list.` : ""}
+        onOpenChange={(open) => {
+          if (!open) setRemovingTask(null);
+        }}
+        onConfirm={() => {
+          if (!removingTask) return;
+          removeTask(removingTask.id);
+          setRemovingTask(null);
+        }}
       />
       <MoveDialog
         open={moving !== null}

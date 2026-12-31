@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { WButton, WCard, WInput } from "wispui";
 import { useDay } from "../day";
 import type { BlockKind, BlockRepeat, Task } from "../sample";
-import { MoveDialog, TimeDialog } from "../TimeDialog";
+import { ConfirmDelete, MoveDialog, TimeDialog } from "../TimeDialog";
 
 export function TasksPage() {
   const { tasks, date, spaces, addTask, updateTask, removeTask, setTaskStatus, moveTask, schedule } = useDay();
@@ -12,6 +12,7 @@ export function TasksPage() {
   const [scheduling, setScheduling] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [removingTask, setRemovingTask] = useState<Task | null>(null);
 
   function save(value: {
     title: string;
@@ -138,7 +139,7 @@ export function TasksPage() {
                   color="error"
                   icon="trash"
                   aria-label={`Remove ${task.title}`}
-                  onClick={() => removeTask(task.id)}
+                  onClick={() => setRemovingTask(task)}
                 />
               </li>
             ))}
@@ -169,6 +170,19 @@ export function TasksPage() {
           setEditingTask(null);
         }}
         onSubmit={save}
+      />
+      <ConfirmDelete
+        open={removingTask !== null}
+        title="Delete this task?"
+        description={removingTask ? `${removingTask.title} leaves the loose list.` : ""}
+        onOpenChange={(open) => {
+          if (!open) setRemovingTask(null);
+        }}
+        onConfirm={() => {
+          if (!removingTask) return;
+          removeTask(removingTask.id);
+          setRemovingTask(null);
+        }}
       />
       <MoveDialog
         open={moving !== null}

@@ -4,7 +4,7 @@ Personal workday agenda on this device. Plan the clock, keep loose tasks, and pa
 
 ## What's here
 
-Today holds the clock and what is still loose. Add a block or a loose task, edit or delete it, mark work done or skipped, and send it to another day. A space is optional; pick a name already on this device or type a new one.
+Today holds the clock and what is still loose. Add a block or a loose task, edit or delete it, mark work done or skipped, and send it to another day. Deleting a block or task asks first. A space is optional; pick a name already on this device or type a new one.
 
 Focus shows the block you are in now: time left, plus Done and Skip. Desk keeps notes and pictures for the open day. Week lists each day's clock and loose work. Tasks is the loose list for that day. Spaces groups the open week and can rename or merge names. Search finds a title or space and lands on that work. Review reads how the day went.
 

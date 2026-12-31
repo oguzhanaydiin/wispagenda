@@ -62,9 +62,11 @@ export function TimeDialog({
   const [repeat, setRepeat] = useState<BlockRepeat | "">(initialRepeat);
   const [day, setDay] = useState(initialDate ?? "");
   const [askingWeekly, setAskingWeekly] = useState(false);
+  const [askingDelete, setAskingDelete] = useState(false);
 
   useEffect(() => {
     setAskingWeekly(false);
+    setAskingDelete(false);
     if (!open) return;
     setItemTitle(initialTitle);
     setStart(initialStart);
@@ -93,9 +95,13 @@ export function TimeDialog({
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      title={askingWeekly ? "Delete weekly block?" : title}
+      title={askingWeekly ? "Delete weekly block?" : askingDelete ? "Delete this?" : title}
       description={
-        askingWeekly ? "Take this day off the clock, or this day and every later one." : description
+        askingWeekly
+          ? "Take this day off the clock, or this day and every later one."
+          : askingDelete
+            ? "This leaves the day. You can add it again if you still need it."
+            : description
       }
       close={
         <WButton color="neutral" variant="subtle" size="sm" icon="x" aria-label="Close" onClick={() => onOpenChange(false)} />
@@ -129,6 +135,22 @@ export function TimeDialog({
               </WButton>
             </div>
           </>
+        ) : askingDelete ? (
+          <>
+            <WButton color="neutral" variant="subtle" onClick={() => setAskingDelete(false)}>
+              Cancel
+            </WButton>
+            <WButton
+              color="error"
+              variant="subtle"
+              onClick={() => {
+                onDelete?.();
+                close();
+              }}
+            >
+              Delete
+            </WButton>
+          </>
         ) : (
           <>
             {onDelete ? (
@@ -141,8 +163,7 @@ export function TimeDialog({
                     setAskingWeekly(true);
                     return;
                   }
-                  onDelete();
-                  close();
+                  setAskingDelete(true);
                 }}
               >
                 Delete
@@ -163,6 +184,10 @@ export function TimeDialog({
       {askingWeekly ? (
         <p className="text-sm text-neutral-500 dark:text-neutral-400">
           This day leaves the rest of the series. This and future stops it from here on.
+        </p>
+      ) : askingDelete ? (
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          {itemTitle || "This work"} goes away from this day.
         </p>
       ) : (
       <form id="time-form" className="space-y-4" onSubmit={submit}>
@@ -237,6 +262,52 @@ export function TimeDialog({
         </WFormField>
       </form>
       )}
+    </WModal>
+  );
+}
+
+export function ConfirmDelete({
+  open,
+  title,
+  description,
+  onOpenChange,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <WModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      title={title}
+      description={description}
+      close={
+        <WButton color="neutral" variant="subtle" size="sm" icon="x" aria-label="Close" onClick={() => onOpenChange(false)} />
+      }
+      footer={({ close }) => (
+        <>
+          <WButton color="neutral" variant="subtle" onClick={close}>
+            Cancel
+          </WButton>
+          <WButton
+            color="error"
+            variant="subtle"
+            onClick={() => {
+              onConfirm();
+              close();
+            }}
+          >
+            Delete
+          </WButton>
+        </>
+      )}
+    >
+      <p className="text-sm text-neutral-500 dark:text-neutral-400">This leaves the day. You can add it again if you still need it.</p>
     </WModal>
   );
 }
